@@ -1,0 +1,5 @@
+# Local-only files
+ff-calendar.cache.json
+# Telegram bots + GitHub workflows stay OUT of this repo (backup: TG-Alerts/bots-for-vps). Nothing may run on GitHub Actions.
+.github/
+alerts/

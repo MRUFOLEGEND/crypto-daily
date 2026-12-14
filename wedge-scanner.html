@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wedge Scanner</title>
+<link rel="icon" href="BASC.png">
+<style>/* Layout: Crypto Daily brand. Header -> summary tiles -> filters -> overview table -> one card per wedge (chart, levels, checklist). Single dark theme by design. */
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0d12;--surface:#13161f;--surface2:#1a1e2d;--border:#2a2f48;
+  --text:#e2e5f0;--dim:#8891b0;
+  --bull:#00d97e;--bear:#ff3d5a;--neutral:#f5a623;
+  --bull-bg:rgba(0,217,126,.08);--bear-bg:rgba(255,61,90,.08);--neutral-bg:rgba(245,166,35,.08);
+  --accent:#4e7fff;--accent2:#9b59f5;--white:#ffffff;
+  --mono:'SF Mono','Fira Code','Courier New',monospace;
+  color-scheme:dark;
+}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:16px;line-height:1.6}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:101;background:var(--surface)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b{color:var(--white)}
+.brand-sticky{background:var(--surface);border-bottom:1px solid var(--border);padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top,0px);z-index:100}
+.brand-block{display:flex;align-items:center;gap:12px;border:2px solid var(--accent);border-radius:10px;padding:8px 14px;box-shadow:0 0 12px rgba(78,127,255,.3)}
+.brand-ape{width:70px;height:70px;border-radius:50%;border:2px solid var(--accent);object-fit:cover;object-position:top;box-shadow:0 0 12px rgba(78,127,255,.4);flex-shrink:0}
+.brand-title{font-size:20px;font-weight:700;color:var(--white);letter-spacing:1px}
+.brand-sub{font-size:15px;color:var(--accent2);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;font-weight:600}
+.stamp{margin-left:auto;font-size:13px;color:var(--dim);text-align:right;line-height:1.6}
+@media (max-width:600px){.brand-sticky{position:static}.stamp{margin-left:0;text-align:left}.brand-ape{width:52px;height:52px}.brand-title{font-size:18px}.brand-sub{font-size:13px}}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px;display:grid;gap:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;min-width:0}
+.card-hdr{padding:11px 15px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card-title{font-size:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--white)}
+.card-hint{font-size:13px;color:var(--dim)}
+.card-body{padding:15px;display:grid;gap:12px;font-size:14.5px}
+.dim{color:var(--dim)}
+.bias{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:4px;width:max-content;max-width:100%}
+.bias-bull{background:var(--bull-bg);color:var(--bull);border:1px solid var(--bull)}
+.bias-bear{background:var(--bear-bg);color:var(--bear);border:1px solid var(--bear)}
+.bias-neutral{background:var(--neutral-bg);color:var(--neutral);border:1px solid var(--neutral)}
+.bias::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.gates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.gate{padding:15px;display:grid;gap:8px;align-content:start}
+.gate .lbl{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
+.gate .big{font-size:24px;font-weight:700;color:var(--white);line-height:1.2;font-variant-numeric:tabular-nums}
+.gate p{font-size:14.5px;color:var(--dim)}
+@media (max-width:1000px){.gates{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.gates{grid-template-columns:1fr}}
+.lead{font-size:15px;color:var(--dim);max-width:72ch}
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.split{grid-template-columns:1fr}}
+.chart svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
+.legend i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}
+.note{background:var(--surface2);border-left:3px solid var(--neutral);padding:10px 13px;border-radius:0 4px 4px 0;font-size:14.5px;line-height:1.6}
+.tipbox{background:var(--surface2);border-left:3px solid var(--accent);padding:10px 13px;border-radius:0 4px 4px 0;font-size:14.5px;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:13px 15px;border-bottom:1px solid var(--border)}
+.chip{min-height:44px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;font:700 14px var(--mono);letter-spacing:1px;cursor:pointer;padding:0 14px}
+.chip[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 10px rgba(78,127,255,.35);color:var(--white)}
+.grp{padding:9px 15px;background:var(--bg);border-bottom:1px solid var(--border);font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent2);font-weight:700}
+.crow{display:grid;grid-template-columns:34px 150px minmax(0,1fr);gap:12px;align-items:start;padding:12px 15px;border-bottom:1px solid var(--border);font-size:14.5px;cursor:pointer}
+.crow input{width:22px;height:22px;accent-color:var(--accent);margin-top:2px;cursor:pointer}
+.crow .k{font-weight:700;color:var(--white);text-transform:uppercase;letter-spacing:1px;font-size:14px}
+.crow .d{color:var(--dim)}
+.crow .d b{font-weight:600}
+.crow .src{display:block;font-size:12.5px;color:var(--neutral);margin-top:4px}
+@media (max-width:600px){.crow{grid-template-columns:34px minmax(0,1fr);gap:4px 10px}.crow .d{grid-column:2}}
+.verdict{padding:14px 15px;display:grid;gap:8px;border-top:1px solid var(--border)}
+.verdict .v{font-size:19px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.verdict .a{font-size:14.5px}
+.meter{display:flex;gap:5px}
+.meter span{flex:1;height:8px;border-radius:2px;background:var(--surface2);border:1px solid var(--border)}
+.meter span.on{background:var(--accent);border-color:var(--accent)}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.levels{grid-template-columns:1fr}}
+.lvl{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:13px;display:grid;gap:8px;align-content:start;font-size:14.5px}
+.risks{display:grid;gap:10px;padding-left:20px;font-size:14.5px}
+.steps{display:grid;gap:10px;padding-left:22px;font-size:14.5px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;min-width:520px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+th{font-size:12.5px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700}
+.pos{color:var(--bull)}.neg{color:var(--bear)}
+footer{font-size:13px;color:var(--dim);line-height:1.7}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.filters{display:grid;gap:10px;padding:13px 15px}
+.frow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.frow .fl{font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);min-width:84px}
+.chip{min-height:44px}
+.tbl table{min-width:760px}
+td.sym a{color:var(--white);font-weight:700;text-decoration:none}
+td.sym a:hover{text-decoration:underline}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));gap:16px}
+.wc .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wc .sym{font-size:26px;font-weight:700;color:var(--white);letter-spacing:1px;line-height:1}
+.wc .tf{font-size:15px;color:var(--accent2);font-weight:700}
+.wc .ago{font-size:13px;color:var(--dim);margin-left:auto}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lv div{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 6px;min-width:0}
+.lv span{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+.lv b{font-size:15.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media (max-width:420px){.lv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rules{display:grid;gap:6px;font-size:14.5px}
+.rules p{padding-left:12px;border-left:2px solid var(--border)}
+.rules p.v{border-color:var(--white)}.rules p.x{border-color:var(--bear)}.rules p.t{border-color:var(--bull)}
+.cl{display:grid;gap:4px;font-size:14px}
+.cl div{display:grid;grid-template-columns:24px 118px minmax(0,1fr);gap:8px;align-items:baseline}
+.cl .m{font-weight:700;text-align:center}
+.cl .m.y{color:var(--bull)}.cl .m.n{color:var(--bear)}.cl .m.u{color:var(--dim)}
+.cl .k{color:var(--white);font-weight:700;text-transform:uppercase;letter-spacing:.5px;font-size:13px}
+.cl .d{color:var(--dim)}
+@media (max-width:420px){.cl div{grid-template-columns:24px minmax(0,1fr)}.cl .d{grid-column:2}}
+.links{display:flex;gap:12px;flex-wrap:wrap;font-size:14px}
+.empty{padding:20px 15px;color:var(--dim);font-size:14.5px}
+.pos{color:var(--bull)}.neg{color:var(--bear)}
+
+.rbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:13px 15px}
+.rbtn{min-height:44px;background:var(--surface2);border:1px solid var(--accent);color:var(--white);border-radius:6px;font:700 14px var(--mono);letter-spacing:1px;text-transform:uppercase;padding:0 18px;cursor:pointer}
+.rbtn:disabled{opacity:.6;cursor:wait}
+.rs{font-size:14px;color:var(--dim);transition:background .4s}.rs.ok{color:var(--bull)}.rs.bad{color:var(--bear)}.rs.flash{background:var(--surface2)}
+</style>
+</head><body>
+<div class="brand-sticky">
+  <div class="brand-block">
+    <img class="brand-ape" src="BASC.png" alt="Mr UFO">
+    <div><div class="brand-title">CRYPTO DAILY</div><div class="brand-sub">Wedge Scanner</div></div>
+  </div>
+  <div class="stamp" id="stamp">Loading scan…</div>
+</div>
+
+<main class="wrap">
+  <section class="card">
+    <div class="rbar"><button class="rbtn" id="refresh" type="button">Refresh</button><span class="bias bias-neutral" id="conn">Connecting…</span><span class="rs" id="rstatus" role="status" aria-live="polite">Loading the latest scan…</span></div>
+  </section>
+  <div class="note" id="stale" hidden>The saved scan is more than 45 minutes old (GitHub runs the background scan less often than planned). A live scan starts automatically; tap Refresh any time for a new one.</div>
+  <section class="gates" id="tiles"></section>
+
+  <div class="note">This is a <b>watch list, not a trade call</b>. A wedge on its own had no edge in the backtest (110 coins, 15m/1H/4H, 2024–2026). The order-block checklist is <b>not backtested</b> yet. Check every level on your own chart before acting.</div>
+
+  <section class="card">
+    <div class="card-hdr"><span class="card-title">Filters</span><span class="card-hint" id="shown"></span></div>
+    <div class="filters">
+      <div class="frow" role="group" aria-label="Level"><span class="fl">Level</span>
+        <button class="chip" data-f="level" data-v="ob" aria-pressed="true">Fresh OB (Watch + Weak)</button>
+        <button class="chip" data-f="level" data-v="watch" aria-pressed="false">Watch only</button>
+        <button class="chip" data-f="level" data-v="all" aria-pressed="false">All wedges</button></div>
+      <div class="frow" role="group" aria-label="Timeframe"><span class="fl">Timeframe</span>
+        <button class="chip" data-f="tf" data-v="all" aria-pressed="true">All</button><button class="chip" data-f="tf" data-v="4H" aria-pressed="false">4H</button><button class="chip" data-f="tf" data-v="1H" aria-pressed="false">1H</button><button class="chip" data-f="tf" data-v="15m" aria-pressed="false">15m</button></div>
+      <div class="frow" role="group" aria-label="Direction"><span class="fl">Side</span>
+        <button class="chip" data-f="dir" data-v="all" aria-pressed="true">Both</button><button class="chip" data-f="dir" data-v="short" aria-pressed="false">Rising → short</button><button class="chip" data-f="dir" data-v="long" aria-pressed="false">Falling → long</button></div>
+      <div class="frow" role="group" aria-label="Status"><span class="fl">Status</span>
+        <button class="chip" data-f="st" data-v="all" aria-pressed="true">All</button><button class="chip" data-f="st" data-v="FORMING" aria-pressed="false">Forming</button><button class="chip" data-f="st" data-v="TRIGGERED" aria-pressed="false">Triggered</button></div>
+      <div class="frow"><span class="fl">Coin</span><input id="q" type="search" placeholder="e.g. BTC" aria-label="Search coin" style="min-height:44px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:0 12px;font:15px var(--mono);width:min(100%,220px)"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hdr"><span class="card-title">Overview</span><span class="card-hint">tap a coin for its card</span></div>
+    <div class="tbl"><table><thead><tr><th>Coin</th><th>TF</th><th>Pattern</th><th>Status</th><th>Level</th><th>Score</th><th>Trigger</th><th>Stop</th><th>2R target</th><th>Risk</th><th>R to zone</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="empty" id="none" hidden>No wedges match these filters.</div>
+  </section>
+
+  <section class="cards" id="cards"></section>
+
+  <section class="card">
+    <div class="card-hdr"><span class="card-title">How each check is measured</span></div>
+    <div class="card-body">
+      <p><b>Wedge:</b> two trendlines through swing points, both sloping the same way and converging, at least 4 touches, 10–80 candles, no close outside. Same detector as the backtest. Only closed candles are used.</p>
+      <p><b>1 · Order block (4H):</b> supply = last green 4H candle before a drop of at least 2 ATR within 3 candles that closes below the last swing low. Demand is the mirror. Zone = that candle's low to high. Dead once a 4H candle closes through it. <i>Fresh</i> = not touched between its creation and the start of the wedge. The wedge's high (low for falling) must be within 0.5 4H ATR of the zone.</p>
+      <p><b>2 · Volume:</b> last third of the wedge under 0.8× the first third. A triggered wedge also needs a break candle at 1.5× the wedge average.</p>
+      <p><b>3 · Sweep:</b> a wick beyond the outer line by more than 0.1 ATR that closed back inside, in the last third of the wedge.</p>
+      <p><b>4 · Divergence:</b> RSI(14) lower at the last swing high than at the one before, while price is higher (mirror for falling).</p>
+      <p><b>5 · Derivatives:</b> open interest up more than 3% over 24h, funding positive for a short idea and negative for a long idea. Only fetched for coins at a fresh order block. OKX blocks open-interest data in the browser, so after a live Refresh this check usually shows –.</p>
+      <p><b>6 · Context:</b> coin's 4H EMA50 below EMA200 for a short idea (above for long), and BTC 4H close on the same side of its EMA50.</p>
+      <p><b>Plan:</b> trigger = next value of the trigger line. Stop = beyond the wedge extreme or the order-block edge, whichever is further, plus 0.25 ATR. Target 1 = 2R. "R to zone" = distance to the nearest opposite live 4H order block in R. Under 2R means skip.</p>
+    </div>
+  </section>
+
+  <footer>Refresh runs a live scan of all coins in your browser straight from OKX (about 30–60 s). A GitHub workflow also saves a background scan a few times a day. Wedges alone were backtested with no edge; the order-block filter is not backtested. Keep live risk at 0.5–1% per trade. Not financial advice.</footer>
+</main>
+
+<script>
+window.WEDGE_SRC="https://raw.githubusercontent.com/MRUFOLEGEND/mr-ufo-crypto-daily/wedge-data/scan.json";
+window.WEDGE_UNIVERSE=["BTC-USDT-SWAP","ETH-USDT-SWAP","ZEC-USDT-SWAP","SOL-USDT-SWAP","AKE-USDT-SWAP","XRP-USDT-SWAP","PEPE-USDT-SWAP","HYPE-USDT-SWAP","DOGE-USDT-SWAP","TRUMP-USDT-SWAP","NEAR-USDT-SWAP","PUMP-USDT-SWAP","WLD-USDT-SWAP","UNI-USDT-SWAP","LIT-USDT-SWAP","CT-USDT-SWAP","BCH-USDT-SWAP","SUI-USDT-SWAP","ENA-USDT-SWAP","LINK-USDT-SWAP","FIL-USDT-SWAP","ARB-USDT-SWAP","BNB-USDT-SWAP","AAVE-USDT-SWAP","CAP-USDT-SWAP","ADA-USDT-SWAP","INJ-USDT-SWAP","ONE-USDT-SWAP","ONDO-USDT-SWAP","XPL-USDT-SWAP","BEAT-USDT-SWAP","AVAX-USDT-SWAP","LTC-USDT-SWAP","STRK-USDT-SWAP","WLFI-USDT-SWAP","TAO-USDT-SWAP","PONS-USDT-SWAP","BTW-USDT-SWAP","USELESS-USDT-SWAP","DGAI-USDT-SWAP","PENGU-USDT-SWAP","OKB-USDT-SWAP","HUMA-USDT-SWAP","XLM-USDT-SWAP","PIEVERSE-USDT-SWAP","APR-USDT-SWAP","MERL-USDT-SWAP","ZRO-USDT-SWAP","LAB-USDT-SWAP","OP-USDT-SWAP","DOT-USDT-SWAP","DOOD-USDT-SWAP","ASTER-USDT-SWAP","DASH-USDT-SWAP","AERO-USDT-SWAP","VVV-USDT-SWAP","TIA-USDT-SWAP","ATOM-USDT-SWAP","STX-USDT-SWAP","TRX-USDT-SWAP","ETHFI-USDT-SWAP","SHIB-USDT-SWAP","MAGIC-USDT-SWAP","GRASS-USDT-SWAP","SAND-USDT-SWAP","CRV-USDT-SWAP","ETC-USDT-SWAP","APT-USDT-SWAP","ZAMA-USDT-SWAP","RAY-USDT-SWAP","W-USDT-SWAP","ICP-USDT-SWAP","GRAM-USDT-SWAP","HBAR-USDT-SWAP","ALGO-USDT-SWAP","CASHCAT-USDT-SWAP","PARTI-USDT-SWAP","AXIS-USDT-SWAP","CC-USDT-SWAP","BAT-USDT-SWAP","IRYS-USDT-SWAP","FARTCOIN-USDT-SWAP","BOME-USDT-SWAP","WIF-USDT-SWAP","QUANT-USDT-SWAP","POL-USDT-SWAP","ALLO-USDT-SWAP","JTO-USDT-SWAP","VIRTUAL-USDT-SWAP","PYTH-USDT-SWAP","RIVER-USDT-SWAP","SOON-USDT-SWAP","KAITO-USDT-SWAP","CHIP-USDT-SWAP","ACT-USDT-SWAP","BASED-USDT-SWAP","AEON-USDT-SWAP","NIGHT-USDT-SWAP","DNA-USDT-SWAP","ORDI-USDT-SWAP","BONK-USDT-SWAP","ARX-USDT-SWAP","MUBARAK-USDT-SWAP","FOGO-USDT-SWAP","JUP-USDT-SWAP","LDO-USDT-SWAP","INIT-USDT-SWAP","RENDER-USDT-SWAP","PEOPLE-USDT-SWAP","MEGA-USDT-SWAP"];
+(function(){var module={exports:{}};
+// Wedge detector (rising + falling), no lookahead: a signal at bar i uses only bars <= i, and only pivots
+// already confirmed by bar i. Works on log prices so slopes mean the same on a $0.10 coin and on BTC.
+// A falling wedge is a rising wedge on the mirrored series (-log price), so one rule set covers both.
+//
+// Rising wedge at breakout bar i (mirror for falling):
+//   lower line = through 2 swing lows a<b, upper line = through 2 swing highs c<d
+//   both lines slope up; lower slope > upper slope (converging); width at i <= conv x width at start; apex not passed
+//   no CLOSE outside either line between start and i-1, wicks may poke through by up to wick x ATR
+//   close[i] is the first close through the lower line (bar i-1 was still inside)
+//   start = min(a,c); dur = i-start in [minDur,maxDur]; touches = swing points within tol x ATR of a line
+// Trade: rising -> short at next open, falling -> long at next open. Stop = wedge extreme + stopBuf x ATR.
+const DEF = { pivR: 2, minDur: 10, maxDur: 80, minTouch: 4, conv: 0.8, wick: 0.6, tol: 0.35, stopBuf: 0.25 };
+
+function atrWilder(H, L, C, n = 14) {
+  const out = new Array(C.length).fill(NaN); let s = 0, a = NaN;
+  for (let i = 1; i < C.length; i++) {
+    const tr = Math.max(H[i] - L[i], Math.abs(H[i] - C[i - 1]), Math.abs(L[i] - C[i - 1]));
+    if (i <= n) { s += tr; if (i === n) a = s / n; } else a = (a * (n - 1) + tr) / n;
+    out[i] = a;
+  }
+  return out;
+}
+function ema(src, n) {
+  const k = 2 / (n + 1), o = new Array(src.length).fill(NaN); let v = NaN, s = 0;
+  for (let i = 0; i < src.length; i++) { if (i < n - 1) s += src[i]; else if (i === n - 1) v = (s + src[i]) / n; else v = src[i] * k + v * (1 - k); o[i] = v; }
+  return o;
+}
+function pivots(hi, lo, R) { // indices of swing highs / lows; each becomes usable at index + R
+  const ph = [], pl = [];
+  for (let i = R; i < hi.length - R; i++) {
+    let isH = true, isL = true;
+    for (let k = 1; k <= R; k++) {
+      if (hi[i - k] >= hi[i] || hi[i + k] > hi[i]) isH = false;
+      if (lo[i - k] <= lo[i] || lo[i + k] < lo[i]) isL = false;
+    }
+    if (isH) ph.push(i);
+    if (isL) pl.push(i);
+  }
+  return { ph, pl };
+}
+
+// One direction, on (possibly mirrored) log series. Returns the best wedge that breaks at bar i, or null.
+function scanDir(i, Hg, Lg, Cg, atrPct, phs, pls, o) {
+  const A = atrPct[i], c0 = Cg[i], c1 = Cg[i - 1];
+  if (!(A > 0)) return null;
+  let best = null;
+  for (let bk = pls.length - 1; bk >= 1; bk--) {
+    const b = pls[bk];
+    if (b + o.pivR > i) continue;
+    if (i - b > o.maxDur) break;
+    for (let ak = bk - 1; ak >= 0; ak--) {
+      const a = pls[ak];
+      if (i - a > o.maxDur) break;
+      if (b - a < 3) continue;
+      const sl = (Lg[b] - Lg[a]) / (b - a);
+      if (sl <= 0) continue;
+      const li = Lg[a] + sl * (i - a), lp = li - sl;
+      if (!(c0 < li && c1 >= lp)) continue;                                   // first close through the lower line
+      let ok = true;
+      for (let k = a; k < i; k++) { const v = Lg[a] + sl * (k - a); if (Cg[k] < v || Lg[k] < v - o.wick * A) { ok = false; break; } }
+      if (!ok) continue;
+      for (let dk = phs.length - 1; dk >= 1; dk--) {
+        const d = phs[dk];
+        if (d + o.pivR > i) continue;
+        if (d <= a) break;
+        for (let ck = dk - 1; ck >= 0; ck--) {
+          const c = phs[ck];
+          if (d - c < 3) continue;
+          if (i - c > o.maxDur) break;
+          const su = (Hg[d] - Hg[c]) / (d - c);
+          if (su <= 0 || su >= sl) continue;
+          const start = Math.min(a, c), dur = i - start;
+          if (dur < o.minDur || dur > o.maxDur) continue;
+          if (Math.abs(a - c) > 0.5 * dur) continue;                          // both lines must start near each other
+          if (Math.max(b, d) < start + 0.5 * dur) continue;                   // lines must be informed by the back half
+          const uS = Hg[c] + su * (start - c), lS = Lg[a] + sl * (start - a), uE = Hg[c] + su * (i - c), lE = li;
+          const wS = uS - lS, wE = uE - lE;
+          if (wS <= 0 || wE <= 0 || wE > o.conv * wS) continue;
+          let good = true;
+          for (let k = start; k < i; k++) { const v = Hg[c] + su * (k - c); if (Cg[k] > v || Hg[k] > v + o.wick * A) { good = false; break; } }
+          if (!good) continue;
+          let tl = 0, tu = 0;
+          for (const p of pls) if (p >= start && p + o.pivR <= i && Math.abs(Lg[p] - (Lg[a] + sl * (p - a))) <= o.tol * A) tl++;
+          for (const p of phs) if (p >= start && p + o.pivR <= i && Math.abs(Hg[p] - (Hg[c] + su * (p - c))) <= o.tol * A) tu++;
+          if (tl + tu < o.minTouch) continue;
+          const score = (tl + tu) * 100 + dur;
+          if (!best || score > best.score) best = { score, a, b, c, d, sl, su, start, dur, tl, tu, wS, wE };
+        }
+      }
+    }
+  }
+  return best;
+}
+
+// Returns every signal over the series (from bar `from`). c = {time,open,high,low,close,vol} arrays.
+function detect(c, opts = {}, from = 60) {
+  const o = { ...DEF, ...opts }, n = c.close.length;
+  const lh = c.high.map(Math.log), ll = c.low.map(Math.log), lc = c.close.map(Math.log);
+  const atr = atrWilder(c.high, c.low, c.close), atrPct = atr.map((a, i) => a / c.close[i]);
+  const e200 = ema(c.close, 200), e50 = ema(c.close, 50);
+  const mh = ll.map(v => -v), ml = lh.map(v => -v), mc = lc.map(v => -v);
+  const P = pivots(lh, ll, o.pivR), M = pivots(mh, ml, o.pivR);
+  const out = [];
+  const win = (arr, i) => { const r = []; for (let k = arr.length - 1; k >= 0; k--) { if (arr[k] > i) continue; if (i - arr[k] > o.maxDur + 5) break; r.unshift(arr[k]); } return r; };
+  for (let i = Math.max(from, 30); i < n; i++) {
+    for (const dir of [-1, 1]) { // -1 rising wedge -> short, +1 falling wedge -> long
+      const Hg = dir < 0 ? lh : mh, Lg = dir < 0 ? ll : ml, Cg = dir < 0 ? lc : mc, pv = dir < 0 ? P : M;
+      const w = scanDir(i, Hg, Lg, Cg, atrPct, win(pv.ph, i), win(pv.pl, i), o);
+      if (!w) continue;
+      let ext = -Infinity, extK = w.start, base = Infinity;
+      for (let k = w.start; k <= i; k++) { if (Hg[k] > ext) { ext = Hg[k]; extK = k; } if (Lg[k] < base) base = Lg[k]; }
+      const A = atrPct[i], stopLog = ext + o.stopBuf * A;
+      const stop = dir < 0 ? Math.exp(stopLog) : Math.exp(-stopLog);
+      const third = Math.max(2, Math.floor(w.dur / 3));
+      let v1 = 0, v3 = 0, vAll = 0;
+      for (let k = w.start; k < w.start + third; k++) v1 += c.vol[k];
+      for (let k = i - third; k < i; k++) v3 += c.vol[k];
+      for (let k = w.start; k < i; k++) vAll += c.vol[k];
+      const lb = Math.min(w.dur, w.start);
+      out.push({
+        i, time: c.time[i], dir, type: dir < 0 ? 'rising' : 'falling', close: c.close[i], stop,
+        base: dir < 0 ? Math.exp(base) : Math.exp(-base),
+        start: w.start, startTime: c.time[w.start], dur: w.dur, touches: w.tl + w.tu,
+        steep: (w.sl + w.su) / 2 / A,            // mean line slope in ATR per bar: the "angle"
+        slowSlope: w.su / A, fastSlope: w.sl / A,
+        heightAtr: (ext - base) / A, convRatio: w.wE / w.wS, apexPos: 1 - w.wE / w.wS,
+        extBarsAgo: i - extK, riskPct: Math.abs(c.close[i] / stop - 1) * 100, riskAtr: Math.abs(stopLog - Cg[i]) / A,
+        atrPct: A * 100, volFade: v3 / Math.max(v1, 1e-9), breakVol: c.vol[i] / (vAll / w.dur),
+        aboveE200: c.close[i] > e200[i] ? 1 : 0, e50vsE200: e50[i] > e200[i] ? 1 : 0,
+        preMoveAtr: (Hg[w.start] - Hg[w.start - lb]) / A,   // positive = price already moved in the wedge's direction before it started
+        lines: { a: w.a, b: w.b, c: w.c, d: w.d },
+      });
+    }
+  }
+  return out;
+}
+module.exports = { detect, atrWilder, ema, DEF };
+
+var WL=module.exports;(function(){var module={exports:{}};var require=function(){return WL};
+// Shared wedge scan logic, used by wedge_scan.js (GitHub workflow) AND by the page's in-browser "Scan now".
+// Same wedge rules as wedge_lib.js (the backtested detector); the order-block rules below are NOT backtested.
+const { detect, atrWilder, ema, DEF } = require('./wedge_lib.js');
+const o = { ...DEF };
+
+function pivots(hi, lo, R) {
+  const ph = [], pl = [];
+  for (let i = R; i < hi.length - R; i++) {
+    let isH = true, isL = true;
+    for (let k = 1; k <= R; k++) {
+      if (hi[i - k] >= hi[i] || hi[i + k] > hi[i]) isH = false;
+      if (lo[i - k] <= lo[i] || lo[i + k] < lo[i]) isL = false;
+    }
+    if (isH) ph.push(i); if (isL) pl.push(i);
+  }
+  return { ph, pl };
+}
+function rsi(C, n = 14) {
+  const out = new Array(C.length).fill(NaN); let g = 0, l = 0;
+  for (let i = 1; i < C.length; i++) {
+    const d = C[i] - C[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0);
+    if (i <= n) { g += up; l += dn; if (i === n) { g /= n; l /= n; out[i] = 100 - 100 / (1 + g / (l || 1e-12)); } }
+    else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; out[i] = 100 - 100 / (1 + g / (l || 1e-12)); }
+  }
+  return out;
+}
+
+// Forming wedge at the last bar i: same geometry as scanDir in wedge_lib.js, but price must still be INSIDE both lines.
+function formingDir(i, Hg, Lg, Cg, A, phs, pls) {
+  let best = null;
+  for (let bk = pls.length - 1; bk >= 1; bk--) {
+    const b = pls[bk]; if (b + o.pivR > i) continue; if (i - b > o.maxDur) break;
+    for (let ak = bk - 1; ak >= 0; ak--) {
+      const a = pls[ak]; if (i - a > o.maxDur) break; if (b - a < 3) continue;
+      const sl = (Lg[b] - Lg[a]) / (b - a); if (sl <= 0) continue;
+      let ok = true;
+      for (let k = a; k <= i; k++) { const v = Lg[a] + sl * (k - a); if (Cg[k] < v || Lg[k] < v - o.wick * A) { ok = false; break; } }
+      if (!ok) continue;
+      for (let dk = phs.length - 1; dk >= 1; dk--) {
+        const d = phs[dk]; if (d + o.pivR > i) continue; if (d <= a) break;
+        for (let ck = dk - 1; ck >= 0; ck--) {
+          const c = phs[ck]; if (d - c < 3) continue; if (i - c > o.maxDur) break;
+          const su = (Hg[d] - Hg[c]) / (d - c); if (su <= 0 || su >= sl) continue;
+          const start = Math.min(a, c), dur = i - start;
+          if (dur < o.minDur || dur > o.maxDur) continue;
+          if (Math.abs(a - c) > 0.5 * dur) continue;
+          if (Math.max(b, d) < start + 0.5 * dur) continue;
+          const wS = (Hg[c] + su * (start - c)) - (Lg[a] + sl * (start - a)), wE = (Hg[c] + su * (i - c)) - (Lg[a] + sl * (i - a));
+          if (wS <= 0 || wE <= 0 || wE > o.conv * wS) continue;
+          let good = true;
+          for (let k = start; k <= i; k++) { const v = Hg[c] + su * (k - c); if (Cg[k] > v || Hg[k] > v + o.wick * A) { good = false; break; } }
+          if (!good) continue;
+          let tl = 0, tu = 0;
+          for (const p of pls) if (p >= start && p + o.pivR <= i && Math.abs(Lg[p] - (Lg[a] + sl * (p - a))) <= o.tol * A) tl++;
+          for (const p of phs) if (p >= start && p + o.pivR <= i && Math.abs(Hg[p] - (Hg[c] + su * (p - c))) <= o.tol * A) tu++;
+          if (tl + tu < o.minTouch) continue;
+          const score = (tl + tu) * 100 + dur;
+          if (!best || score > best.score) best = { score, a, b, c, d, start, dur, touches: tl + tu, steep: (sl + su) / 2 / A };
+        }
+      }
+    }
+  }
+  return best;
+}
+function forming(c) {
+  const n = c.close.length, i = n - 1;
+  const lh = c.high.map(Math.log), ll = c.low.map(Math.log), lc = c.close.map(Math.log);
+  const atr = atrWilder(c.high, c.low, c.close), A = atr[i] / c.close[i];
+  const P = pivots(lh, ll, o.pivR), M = pivots(ll.map(v => -v), lh.map(v => -v), o.pivR);
+  const win = arr => arr.filter(k => k <= i && i - k <= o.maxDur + 5);
+  const out = [];
+  for (const dir of [-1, 1]) {
+    const Hg = dir < 0 ? lh : ll.map(v => -v), Lg = dir < 0 ? ll : lh.map(v => -v), Cg = dir < 0 ? lc : lc.map(v => -v), pv = dir < 0 ? P : M;
+    const w = formingDir(i, Hg, Lg, Cg, A, win(pv.ph), win(pv.pl));
+    if (w) out.push({ ...w, dir, i, status: 'FORMING' });
+  }
+  return out;
+}
+
+// 4H order blocks. Supply = last bullish candle before a drop of >= 2 ATR within 3 bars that closes below the last
+// confirmed swing low. Demand = mirror. Zone = that candle's low-high. Dead once a 4H candle CLOSES through the far side.
+function orderBlocks(c) {
+  const n = c.close.length, atr = atrWilder(c.high, c.low, c.close), P = pivots(c.high, c.low, 2), out = [];
+  const lastBefore = (arr, j) => { let r = -1; for (const p of arr) if (p + 2 <= j) r = p; else break; return r; };
+  for (let j = 20; j < n - 3; j++) {
+    if (!(atr[j] > 0)) continue;
+    const nx = [1, 2, 3].map(k => c.close[j + k]);
+    if (c.close[j] > c.open[j]) {
+      const sw = lastBefore(P.pl, j), mn = Math.min(...nx);
+      if (c.close[j] - mn >= 2 * atr[j] && sw >= 0 && mn < c.low[sw]) out.push({ type: 'supply', j, lo: c.low[j], hi: c.high[j], t: c.time[j] });
+    }
+    if (c.close[j] < c.open[j]) {
+      const sw = lastBefore(P.ph, j), mx = Math.max(...nx);
+      if (mx - c.close[j] >= 2 * atr[j] && sw >= 0 && mx > c.high[sw]) out.push({ type: 'demand', j, lo: c.low[j], hi: c.high[j], t: c.time[j] });
+    }
+  }
+  for (const b of out) {
+    b.dead = false; b.firstTouch = null;
+    for (let k = b.j + 4; k < n; k++) {
+      if (b.type === 'supply') { if (b.firstTouch == null && c.high[k] >= b.lo) b.firstTouch = c.time[k]; if (c.close[k] > b.hi) { b.dead = true; break; } }
+      else { if (b.firstTouch == null && c.low[k] <= b.hi) b.firstTouch = c.time[k]; if (c.close[k] < b.lo) { b.dead = true; break; } }
+    }
+  }
+  return out.filter(b => !b.dead);
+}
+
+
+function analyse(sym, tf, c, w, c4, obs, btc4) {
+  const n = c.close.length, i = n - 1, dir = w.dir, short = dir < 0;
+  const atr = atrWilder(c.high, c.low, c.close), A = atr[i];
+  // trigger line through (a,b), outer line through (c,d); rising: trigger = lows, outer = highs. Falling: trigger = highs, outer = lows.
+  const trigSrc = short ? c.low : c.high, outSrc = short ? c.high : c.low;
+  const mk = (src, p, q) => { const s = (Math.log(src[q]) - Math.log(src[p])) / (q - p); return k => Math.exp(Math.log(src[p]) + s * (k - p)); };
+  const trig = mk(trigSrc, w.a, w.b), outer = mk(outSrc, w.c, w.d);
+  let ext = short ? -Infinity : Infinity, base = short ? Infinity : -Infinity;
+  for (let k = w.start; k <= i; k++) {
+    if (short) { ext = Math.max(ext, c.high[k]); base = Math.min(base, c.low[k]); }
+    else { ext = Math.min(ext, c.low[k]); base = Math.max(base, c.high[k]); }
+  }
+  const startT = c.time[w.start], third = Math.max(2, Math.floor(w.dur / 3));
+  // 1 location: a live 4H OB of the right type, created before the wedge, not touched before the wedge started, wedge extreme in or near it
+  const atr4 = atrWilder(c4.high, c4.low, c4.close), A4 = atr4[c4.close.length - 1];
+  const want = short ? 'supply' : 'demand';
+  const cand = obs.filter(b => b.type === want && b.t + 4 * 14400 <= startT)
+    .filter(b => short ? (ext >= b.lo - 0.5 * A4 && ext <= b.hi + 0.5 * A4) : (ext <= b.hi + 0.5 * A4 && ext >= b.lo - 0.5 * A4));
+  cand.sort((x, y) => y.t - x.t);
+  const ob = cand[0] || null, fresh = ob ? (ob.firstTouch == null || ob.firstTouch >= startT) : false;
+  // 2 volume: fades inside the wedge (last third < 0.8x first third); triggered wedges also need a break bar >= 1.5x average
+  let v1 = 0, v3 = 0, vAll = 0; for (let k = w.start; k < w.start + third; k++) v1 += c.vol[k];
+  const endIn = w.status === 'TRIGGERED' ? w.breakI : i + 1;
+  for (let k = endIn - third; k < endIn; k++) v3 += c.vol[k]; for (let k = w.start; k < endIn; k++) vAll += c.vol[k];
+  const volFade = v3 / Math.max(v1, 1e-12), breakVol = w.status === 'TRIGGERED' ? c.vol[w.breakI] / (vAll / (endIn - w.start)) : null;
+  // 3 sweep / throw-over: a wick beyond the OUTER line by > 0.1 ATR that closed back inside, in the last third
+  let sweep = false; const lastIn = w.status === 'TRIGGERED' ? w.breakI - 1 : i;
+  for (let k = lastIn - third; k <= lastIn; k++) { const v = outer(k); if (short ? (c.high[k] > v + 0.1 * A && c.close[k] <= v) : (c.low[k] < v - 0.1 * A && c.close[k] >= v)) sweep = true; }
+  // 4 RSI divergence across the last two outer-line pivots
+  const R = rsi(c.close), pv = pivots(c.high, c.low, 2), piv = (short ? pv.ph : pv.pl).filter(p => p >= w.start && p + 2 <= lastIn);
+  let div = false; if (piv.length >= 2) { const [p, q] = piv.slice(-2); div = short ? (c.high[q] > c.high[p] && R[q] < R[p]) : (c.low[q] < c.low[p] && R[q] > R[p]); }
+  // 6 context: coin 4H trend against the wedge + BTC 4H on the trade side of its EMA50
+  const e50 = ema(c4.close, 50), e200 = ema(c4.close, 200), m = c4.close.length - 1;
+  const b50 = ema(btc4.close, 50), bm = btc4.close.length - 1;
+  const trendOk = short ? e50[m] < e200[m] : e50[m] > e200[m], btcOk = short ? btc4.close[bm] < b50[bm] : btc4.close[bm] > b50[bm];
+  // trade plan
+  const trigNow = trig(i + 1), outerNow = outer(i + 1);
+  const entry = w.status === 'TRIGGERED' ? c.close[w.breakI] : trigNow;
+  const stopBase = short ? Math.max(ext, ob ? ob.hi : -Infinity) : Math.min(ext, ob ? ob.lo : Infinity);
+  const stop = short ? stopBase + 0.25 * A : stopBase - 0.25 * A, risk = Math.abs(stop - entry);
+  const t1 = short ? entry - 2 * risk : entry + 2 * risk;
+  const opp = obs.filter(b => b.type === (short ? 'demand' : 'supply') && (short ? b.hi < entry : b.lo > entry));
+  opp.sort((x, y) => short ? y.hi - x.hi : x.lo - y.lo);
+  const zone = opp[0] || null, zoneEdge = zone ? (short ? zone.hi : zone.lo) : null;
+  const rrZone = zone ? Math.abs(zoneEdge - entry) / risk : null, rrBase = Math.abs(base - entry) / risk;
+  const movedR = w.status === 'TRIGGERED' ? (short ? (entry - c.close[i]) : (c.close[i] - entry)) / risk : 0;
+  const pts = {
+    location: !!(ob && fresh), volume: w.status === 'TRIGGERED' ? (volFade < 0.8 && breakVol >= 1.5) : volFade < 0.8,
+    sweep, divergence: div, derivatives: null, context: trendOk && btcOk,
+  };
+  const s0 = Math.max(0, w.start - 15);
+  const bars = []; for (let k = s0; k <= i; k++) bars.push([c.open[k], c.high[k], c.low[k], c.close[k]]);
+  return {
+    sym, tf, dir: short ? 'short' : 'long', type: short ? 'Rising wedge' : 'Falling wedge', status: w.status, barsSinceBreak: w.status === 'TRIGGERED' ? i - w.breakI : null,
+    lastClose: c.close[i], lastTime: c.time[i], startTime: startT, dur: w.dur, touches: w.touches, steep: w.steep,
+    trigNow, outerNow, trigSlopePct: (trig(i + 2) / trig(i + 1) - 1) * 100, outerSlopePct: (outer(i + 2) / outer(i + 1) - 1) * 100,
+    ext, base, entry, movedR, stop, risk, riskPct: risk / entry * 100, t1, zone: zone && { lo: zone.lo, hi: zone.hi, t: zone.t }, rrZone, rrBase,
+    ob: ob && { lo: ob.lo, hi: ob.hi, t: ob.t, fresh }, anyOb: cand.length > 0,
+    volFade, breakVol, trend: { coin: trendOk, btc: btcOk }, pts,
+    chart: { s0, bars, a: w.a - s0, b: w.b - s0, c: w.c - s0, d: w.d - s0, start: w.start - s0, trigSrc: short ? 'low' : 'high' },
+    lines: { trigA: [w.a - s0, trigSrc[w.a]], trigB: [w.b - s0, trigSrc[w.b]], outA: [w.c - s0, outSrc[w.c]], outB: [w.d - s0, outSrc[w.d]] },
+  };
+}
+
+// D = { SYM: {'15m':candles,'1H':candles,'4H':candles} }, getDer(sym) -> Promise<{funding, oiChg}> (may return nulls).
+async function scanAll(D, getDer, onProgress) {
+  const btc4 = D.BTC['4H'], hits = [];
+  for (const sym of Object.keys(D)) {
+    const X = D[sym];
+    if (!X['4H'] || X['4H'].close.length < 60) continue;
+    const obs = orderBlocks(X['4H']);
+    for (const tf of ['15m', '1H', '4H']) {
+      const c = X[tf]; if (!c || c.close.length < 120) continue;
+      const n = c.close.length;
+      for (const w of forming(c)) hits.push(analyse(sym, tf, c, w, X['4H'], obs, btc4));
+      for (const x of detect(c, {}, n - 3)) {
+        hits.push(analyse(sym, tf, c, { ...x.lines, start: x.start, dur: x.dur, touches: x.touches, steep: x.steep, dir: x.dir, status: 'TRIGGERED', breakI: x.i }, X['4H'], obs, btc4));
+      }
+    }
+  }
+  // keep one triggered per coin/TF/direction (the latest break)
+  const seen = new Set(), list = [];
+  for (const h of hits.sort((a, b) => (a.barsSinceBreak ?? -1) - (b.barsSinceBreak ?? -1))) { const k = [h.sym, h.tf, h.dir, h.status].join('|'); if (seen.has(k)) continue; seen.add(k); list.push(h); }
+  // derivatives for coins with an OB-confluence hit (funding now, OI change over the last 24h)
+  const need = [...new Set(list.filter(h => h.pts.location).map(h => h.sym))], der = {};
+  for (let k = 0; k < need.length; k++) { der[need[k]] = await getDer(need[k]); if (onProgress) onProgress(k + 1, need.length); }
+  for (const h of list) {
+    const d = der[h.sym]; h.der = d || null;
+    if (d && d.funding != null && d.oiChg != null) h.pts.derivatives = d.oiChg > 3 && (h.dir === 'short' ? d.funding > 0 : d.funding < 0);
+    const extra = ['volume', 'sweep', 'divergence', 'derivatives', 'context'].filter(k => h.pts[k] === true).length;
+    h.score = (h.pts.location ? 1 : 0) + extra;
+    h.level = !h.pts.location ? (h.anyOb ? 'TESTED OB' : 'NO OB') : extra >= 2 ? 'WATCH' : 'WEAK';
+  }
+  const rank = { WATCH: 0, WEAK: 1, 'TESTED OB': 2, 'NO OB': 3 }, tfr = { '4H': 0, '1H': 1, '15m': 2 };
+  list.sort((a, b) => rank[a.level] - rank[b.level] || b.score - a.score || tfr[a.tf] - tfr[b.tf] || a.sym.localeCompare(b.sym));
+  return list;
+}
+
+// Slim page format (what scan.json on wedge-data holds and what the page draws).
+const r6 = x => x == null ? null : +(+x).toPrecision(6);
+function slim(S) {
+  return { at: S.at, coins: S.coins, list: S.list.map(h => { const o = { ...h, bars: h.chart.bars.map(b => b.map(r6)), start: h.chart.start,
+    lines: { tA: [h.lines.trigA[0], r6(h.lines.trigA[1])], tB: [h.lines.trigB[0], r6(h.lines.trigB[1])], oA: [h.lines.outA[0], r6(h.lines.outA[1])], oB: [h.lines.outB[0], r6(h.lines.outB[1])] } };
+    delete o.chart; return o; }) };
+}
+// OKX candle rows (newest first) -> closed candles, oldest first.
+function toCandles(d) { const rows = d.filter(x => x[8] === '1').reverse();
+  return { time: rows.map(x => +x[0] / 1000), open: rows.map(x => +x[1]), high: rows.map(x => +x[2]), low: rows.map(x => +x[3]), close: rows.map(x => +x[4]), vol: rows.map(x => +x[5]) }; }
+function derFrom(fr, oi) {
+  const funding = fr && fr[0] ? +fr[0].fundingRate * 100 : null;
+  let oiChg = null; if (oi && oi.length >= 7) { const now = +oi[0][3], ago = +oi[6][3]; if (ago > 0) oiChg = (now / ago - 1) * 100; }
+  return { funding, oiChg };
+}
+module.exports = { scanAll, slim, toCandles, derFrom };
+
+window.WedgeCore=module.exports})()})();
+// In-browser "Refresh": pulls the last 300 closed 15m / 1H / 4H candles for every coin straight from the OKX public
+// API and runs the same scan code as the GitHub workflow (scan_core.js + wedge_lib.js, inlined by build_scanner_page.js).
+// Needs window.WedgeCore and window.WEDGE_UNIVERSE. OKX candle limit is 40 calls / 2 s; 4 workers stay under it.
+(function () {
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  async function get(url, tries) {
+    for (var t = 0; t < (tries || 3); t++) {
+      try { var j = await (await fetch(url, { cache: 'no-store' })).json(); if (j.code === '0') return j.data; } catch (e) {}
+      await sleep(900 * (t + 1));
+    }
+    return null;
+  }
+  window.WedgeScanNow = async function (onProgress) {
+    var C = window.WedgeCore, U = window.WEDGE_UNIVERSE, TF = ['15m', '1H', '4H'], jobs = [], D = {}, done = 0, bad = 0;
+    U.forEach(function (id) { TF.forEach(function (tf) { jobs.push([id, tf]); }); });
+    var next = 0;
+    async function worker() {
+      while (next < jobs.length) {
+        var jb = jobs[next++], id = jb[0], tf = jb[1], sym = id.split('-')[0];
+        var d = await get('https://www.okx.com/api/v5/market/candles?instId=' + id + '&bar=' + tf + '&limit=300');
+        if (d) { (D[sym] = D[sym] || {})[tf] = C.toCandles(d); } else bad++;
+        done++; onProgress('Fetching candles ' + done + ' / ' + jobs.length);
+        await sleep(160);
+      }
+    }
+    var at = Date.now();
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (!D.BTC || !D.BTC['4H']) throw new Error('could not load BTC candles from OKX');
+    onProgress('Finding wedges…'); await sleep(30);
+    var list = await C.scanAll(D, async function (s) {
+      var id = s + '-USDT-SWAP';
+      var fr = await get('https://www.okx.com/api/v5/public/funding-rate?instId=' + id, 2);
+      // OKX does not allow browser access to open-interest history, so this usually comes back empty -> check 5 shows "–"
+      var oi = await get('https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=' + id + '&period=4H&limit=8', 1);
+      return C.derFrom(fr, oi);
+    }, function (k, n) { onProgress('Funding check ' + k + ' / ' + n); });
+    var out = C.slim({ at: at, coins: Object.keys(D).length, list: list });
+    out.local = true; out.failed = bad;
+    return out;
+  };
+})();
+
+(function(){
+  var DATA=[],META=null;
+  var F={level:'ob',tf:'all',dir:'all',st:'all',q:''};
+  try{var sv=JSON.parse(localStorage.getItem('wedge-scan-f')||'null');if(sv)for(var k in F)if(sv[k]!=null)F[k]=sv[k]}catch(e){}
+  function fp(x){if(x==null||!isFinite(x))return '–';var a=Math.abs(x);var d=a>=1000?1:a>=100?2:a>=1?4:a>=0.01?5:7;return (+x.toFixed(d)).toLocaleString('en-US',{maximumFractionDigits:d})}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  var lvlCls={'WATCH':'bias-bull','WEAK':'bias-neutral','TESTED OB':'bias-neutral','NO OB':'bias-neutral'};
+  function pass(h){
+    if(F.level==='ob'&&!(h.level==='WATCH'||h.level==='WEAK'))return false;
+    if(F.level==='watch'&&h.level!=='WATCH')return false;
+    if(F.tf!=='all'&&h.tf!==F.tf)return false;
+    if(F.dir!=='all'&&h.dir!==F.dir)return false;
+    if(F.st!=='all'&&h.status!==F.st)return false;
+    if(F.q&&h.sym.indexOf(F.q.toUpperCase())<0)return false;
+    return true;
+  }
+  function id(h,i){return 'w-'+h.sym+'-'+h.tf+'-'+h.dir+'-'+h.status+'-'+i}
+  function chart(h){
+    var W=480,H=250,pl=6,pr=110,pt=10,pb=18,bars=h.bars,n=bars.length,fut=6,N=n+fut,bw=(W-pl-pr)/N;
+    var lo=Infinity,hi=-Infinity;bars.forEach(function(b){lo=Math.min(lo,b[2]);hi=Math.max(hi,b[1])});
+    [h.stop,h.entry].forEach(function(v){lo=Math.min(lo,v);hi=Math.max(hi,v)});
+    if(h.ob){lo=Math.min(lo,h.ob.lo);hi=Math.max(hi,h.ob.hi)}
+    var pad=(hi-lo)*0.04;lo-=pad;hi+=pad;
+    var y=function(v){return pt+(hi-v)/(hi-lo)*(H-pt-pb)},x=function(k){return pl+(k+0.5)*bw};
+    var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(h.sym+' '+h.tf+' '+h.type)+' chart">';
+    if(h.ob){var oc=h.dir==='short'?'#ff3d5a':'#00d97e';s+='<rect x="'+pl+'" y="'+y(h.ob.hi).toFixed(1)+'" width="'+(W-pl-pr)+'" height="'+Math.max(2,y(h.ob.lo)-y(h.ob.hi)).toFixed(1)+'" fill="'+oc+'" fill-opacity=".12" stroke="'+oc+'" stroke-opacity=".6" stroke-dasharray="4 3"/>';
+      s+='<text x="'+(pl+4)+'" y="'+(y(h.ob.hi)-3).toFixed(1)+'" font-size="12" fill="'+oc+'" font-family="monospace">4H '+(h.dir==='short'?'SUPPLY':'DEMAND')+' OB</text>'}
+    if(h.zone&&h.zone.hi>lo&&h.zone.lo<hi){var zc=h.dir==='short'?'#00d97e':'#ff3d5a';s+='<rect x="'+pl+'" y="'+y(Math.min(hi,h.zone.hi)).toFixed(1)+'" width="'+(W-pl-pr)+'" height="'+Math.max(2,y(Math.max(lo,h.zone.lo))-y(Math.min(hi,h.zone.hi))).toFixed(1)+'" fill="'+zc+'" fill-opacity=".07"/>'}
+    for(var k=0;k<n;k++){var b=bars[k],up=b[3]>=b[0],c=up?'#00d97e':'#ff3d5a',inW=k>=h.start;
+      s+='<line x1="'+x(k).toFixed(1)+'" x2="'+x(k).toFixed(1)+'" y1="'+y(b[1]).toFixed(1)+'" y2="'+y(b[2]).toFixed(1)+'" stroke="'+c+'" stroke-opacity="'+(inW?1:.45)+'"/>';
+      var yt=y(Math.max(b[0],b[3])),yb=y(Math.min(b[0],b[3]));s+='<rect x="'+(x(k)-bw*0.35).toFixed(1)+'" y="'+yt.toFixed(1)+'" width="'+(bw*0.7).toFixed(1)+'" height="'+Math.max(1,yb-yt).toFixed(1)+'" fill="'+c+'" fill-opacity="'+(inW?1:.45)+'"/>'}
+    function ln(A,B,col){var s1=(Math.log(B[1])-Math.log(A[1]))/(B[0]-A[0]),k0=h.start,k1=N-1,v=function(k){return Math.exp(Math.log(A[1])+s1*(k-A[0]))};return '<line x1="'+x(k0).toFixed(1)+'" y1="'+y(v(k0)).toFixed(1)+'" x2="'+x(k1).toFixed(1)+'" y2="'+y(v(k1)).toFixed(1)+'" stroke="'+col+'" stroke-width="1.6"/>'}
+    s+=ln(h.lines.tA,h.lines.tB,'#4e7fff')+ln(h.lines.oA,h.lines.oB,'#9b59f5');
+    function hl(v,col,lab){var off=v<lo?'↓':v>hi?'↑':'';if(off){lab=lab+off+' '+fp(v);v=v<lo?lo+(hi-lo)*0.01:hi-(hi-lo)*0.01}var yy=y(v).toFixed(1);return '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+col+'" stroke-dasharray="5 4" stroke-width="1.2"/><text x="'+(W-pr+4)+'" y="'+(+yy+4)+'" font-size="12" fill="'+col+'" font-family="monospace">'+lab+'</text>'}
+    s+=hl(h.entry,'#ffffff',h.status==='TRIGGERED'?'ENTRY':'TRIGGER')+hl(h.stop,'#ff3d5a','STOP')+hl(h.t1,'#00d97e','2R');
+    s+='<line x1="'+x(n-0.5).toFixed(1)+'" x2="'+x(n-0.5).toFixed(1)+'" y1="'+pt+'" y2="'+(H-pb)+'" stroke="#2a2f48"/><text x="'+(x(n-0.5)+3).toFixed(1)+'" y="'+(H-5)+'" font-size="12" fill="#8891b0" font-family="monospace">now</text>';
+    return s+'</svg>';
+  }
+  function mark(v){return v===true?'<span class="m y">✓</span>':v===false?'<span class="m n">✗</span>':'<span class="m u">–</span>'}
+  function card(h,i){
+    var sh=h.dir==='short',tfl=h.tf,P=h.pts,trig=sh?'lower':'upper',out=sh?'upper':'lower';
+    var tv='https://www.tradingview.com/chart/?symbol=OKX:'+h.sym+'USDT.P';
+    var status=h.status==='FORMING'?'<span class="bias bias-neutral">Forming</span>':'<span class="bias '+(sh?'bias-bear':'bias-bull')+'">Triggered '+h.barsSinceBreak+' candle'+(h.barsSinceBreak===1?'':'s')+' ago</span>';
+    var rz=h.rrZone==null?'none found':h.rrZone.toFixed(1)+'R';
+    var der=h.der&&h.der.funding!=null?('funding '+h.der.funding.toFixed(4)+'%, OI '+(h.der.oiChg==null?'n/a':(h.der.oiChg>0?'+':'')+h.der.oiChg.toFixed(1)+'%')+' in 24h'):'not fetched (no fresh OB)';
+    var s='<article class="card wc" id="'+id(h,i)+'"><div class="card-hdr"><div class="top"><span class="sym">'+h.sym+'</span><span class="tf">'+tfl+'</span><span class="bias '+(sh?'bias-bear':'bias-bull')+'">'+h.type+' → '+(sh?'short':'long')+' idea</span></div><span class="card-hint">'+h.dur+' candles · '+h.touches+' touches</span></div><div class="card-body">';
+    s+='<div class="top" style="display:flex;gap:8px;flex-wrap:wrap"><span class="bias '+lvlCls[h.level]+'"'+(h.level==='WATCH'?'':' style="'+(h.level==='WEAK'?'':'color:var(--dim);border-color:var(--border);background:var(--surface2)')+'"')+'>'+h.level+' · '+h.score+'/6</span>'+status+'</div>';
+    s+='<div class="chart">'+chart(h)+'</div>';
+    s+='<div class="lv"><div><span>'+(h.status==='TRIGGERED'?'Entry (break close)':'Trigger')+'</span><b>'+fp(h.entry)+'</b></div><div><span>Stop</span><b style="color:var(--bear)">'+fp(h.stop)+'</b></div><div><span>Target 1 · 2R</span><b style="color:var(--bull)">'+fp(h.t1)+'</b></div><div><span>Risk</span><b>'+h.riskPct.toFixed(2)+'%</b></div><div><span>R to '+(sh?'demand':'supply')+'</span><b class="'+(h.rrZone!=null&&h.rrZone>=2?'pos':'neg')+'">'+rz+'</b></div><div><span>Wedge base</span><b>'+fp(h.base)+' · '+h.rrBase.toFixed(1)+'R</b></div></div>';
+    s+='<div class="rules">';
+    if(h.status==='FORMING'){s+='<p class="v"><b>Validation:</b> a '+tfl+' candle closes '+(sh?'below':'above')+' the '+trig+' line, now at <b>'+fp(h.trigNow)+'</b> and '+(h.trigSlopePct>=0?'rising ':'falling ')+Math.abs(h.trigSlopePct).toFixed(2)+'% per candle.</p>';
+      s+='<p class="x"><b>Setup void:</b> a '+tfl+' candle closes '+(sh?'above':'below')+' the '+out+' line (now '+fp(h.outerNow)+') before the trigger.</p>'}
+    else{s+='<p class="v"><b>Validated:</b> closed through the '+trig+' line '+h.barsSinceBreak+' candle(s) ago at '+fp(h.entry)+'. Price now '+fp(h.lastClose)+' = <b class="'+(h.movedR>=0?'pos':'neg')+'">'+(h.movedR>=0?'+':'')+h.movedR.toFixed(2)+'R</b>'+(h.movedR>0.5?' (late: don\'t chase)':'')+'.</p>'}
+    s+='<p class="x"><b>Invalidation:</b> stop at '+fp(h.stop)+(h.ob?(sh?', above the order-block top':', below the order-block bottom'):(sh?', above the wedge high':', below the wedge low'))+' + 0.25 ATR.</p>';
+    s+='<p class="t"><b>Targets:</b> 2R at '+fp(h.t1)+(h.zone?'; next '+(sh?'demand':'supply')+' zone '+fp(h.zone.lo)+'–'+fp(h.zone.hi)+' ('+rz+')':'')+'; wedge base '+fp(h.base)+'.'+(h.rrZone!=null&&h.rrZone<2?' <b class="neg">Less than 2R to the next zone: skip by rule 8.</b>':'')+'</p></div>';
+    s+='<div class="cl">';
+    s+='<div>'+mark(P.location)+'<span class="k">1 Order block</span><span class="d">'+(h.ob?('4H '+(sh?'supply':'demand')+' '+fp(h.ob.lo)+'–'+fp(h.ob.hi)+(h.ob.fresh?', fresh':', already tested')):(h.anyOb?'only a tested OB nearby':'none at the wedge extreme'))+'</span></div>';
+    s+='<div>'+mark(P.volume)+'<span class="k">2 Volume</span><span class="d">last third '+h.volFade.toFixed(2)+'× first third'+(h.breakVol!=null?', break candle '+h.breakVol.toFixed(1)+'× avg':', break volume pending')+'</span></div>';
+    s+='<div>'+mark(P.sweep)+'<span class="k">3 Sweep</span><span class="d">'+(P.sweep?'wick through the '+out+' line, closed back inside':'no throw-over in the last third')+'</span></div>';
+    s+='<div>'+mark(P.divergence)+'<span class="k">4 RSI div.</span><span class="d">'+(P.divergence?(sh?'bearish':'bullish')+' divergence over the last two swings':'none')+'</span></div>';
+    s+='<div>'+mark(P.derivatives)+'<span class="k">5 Derivatives</span><span class="d">'+der+'</span></div>';
+    s+='<div>'+mark(P.context)+'<span class="k">6 Context</span><span class="d">coin 4H trend '+(h.trend.coin?'✓':'✗')+', BTC vs 4H EMA50 '+(h.trend.btc?'✓':'✗')+'</span></div>';
+    s+='<div><span class="m u">?</span><span class="k">7–8 Your call</span><span class="d">confirm the close and the 2R room on your own chart</span></div></div>';
+    s+='<div class="links"><a href="'+tv+'" target="_blank" rel="noopener">Open '+h.sym+' on TradingView ↗</a></div>';
+    return s+'</div></article>';
+  }
+  function tiles(){
+    var c=function(k){return DATA.filter(function(h){return h.level===k}).length},coins={};DATA.forEach(function(h){coins[h.sym]=1});
+    var f=DATA.filter(function(h){return h.status==='FORMING'}).length;
+    document.getElementById('tiles').innerHTML='<div class="card gate"><span class="lbl">Wedges found</span><span class="big">'+DATA.length+'</span><p>On '+Object.keys(coins).length+' of '+META.coins+' coins. '+f+' forming, '+(DATA.length-f)+' broke in the last 3 candles.</p></div>'+
+      '<div class="card gate"><span class="lbl">Watch</span><span class="big" style="color:var(--bull)">'+c('WATCH')+'</span><p>Ends in a fresh 4H order block + at least 2 of the 5 extra checks.</p></div>'+
+      '<div class="card gate"><span class="lbl">Weak</span><span class="big" style="color:var(--neutral)">'+c('WEAK')+'</span><p>Fresh order block, but fewer than 2 extra checks.</p></div>'+
+      '<div class="card gate"><span class="lbl">No fresh OB</span><span class="big" style="color:var(--dim)">'+(c('TESTED OB')+c('NO OB'))+'</span><p>'+c('TESTED OB')+' at an order block that was already tested, '+c('NO OB')+' with no order block. The backtest says: coin flip.</p></div>';
+  }
+  function iso(ms){return new Date(ms).toISOString().slice(0,16).replace('T',' ')+' UTC'}
+  function ago(ms){var m=Math.round((Date.now()-ms)/60000);return m<1?'just now':m<60?m+' min ago':Math.floor(m/60)+'h '+(m%60)+'m ago'}
+  function stamp(){if(!META)return;document.getElementById('stamp').innerHTML='Scan '+iso(META.at)+' · <b>'+ago(META.at)+'</b><br>OKX public API · '+META.coins+' USDT perps · 15m / 1H / 4H';
+    var w=document.getElementById('stale');if(w)w.hidden=!(window.WEDGE_SRC&&Date.now()-META.at>45*60000);}
+  setInterval(stamp,15000);
+  function render(){
+    if(!META)return;tiles();stamp();
+    var rows='',cards='',shown=0;
+    DATA.forEach(function(h,i){if(!pass(h))return;shown++;var sh=h.dir==='short';
+      rows+='<tr><td class="sym"><a href="#'+id(h,i)+'">'+h.sym+'</a></td><td>'+h.tf+'</td><td class="'+(sh?'neg':'pos')+'">'+(sh?'Rising → short':'Falling → long')+'</td><td>'+(h.status==='FORMING'?'Forming':'Triggered '+h.barsSinceBreak)+'</td><td>'+h.level+'</td><td>'+h.score+'/6</td><td>'+fp(h.entry)+'</td><td class="neg">'+fp(h.stop)+'</td><td class="pos">'+fp(h.t1)+'</td><td>'+h.riskPct.toFixed(1)+'%</td><td class="'+(h.rrZone!=null&&h.rrZone>=2?'pos':'')+'">'+(h.rrZone==null?'–':h.rrZone.toFixed(1)+'R')+'</td></tr>';
+      cards+=card(h,i)});
+    document.getElementById('tb').innerHTML=rows;document.getElementById('cards').innerHTML=cards;
+    document.getElementById('none').hidden=shown>0;document.getElementById('shown').textContent=shown+' of '+DATA.length+' wedges shown';
+    [].slice.call(document.querySelectorAll('.chip')).forEach(function(b){b.setAttribute('aria-pressed',F[b.getAttribute('data-f')]===b.getAttribute('data-v'))});
+    try{localStorage.setItem('wedge-scan-f',JSON.stringify(F))}catch(e){}
+  }
+  [].slice.call(document.querySelectorAll('.chip')).forEach(function(b){b.addEventListener('click',function(){F[b.getAttribute('data-f')]=b.getAttribute('data-v');render()})});
+  var q=document.getElementById('q');q.value=F.q;q.addEventListener('input',function(){F.q=q.value.trim();render()});
+  function setData(j){DATA=j.list||[];META=j;render()}
+  var btn=document.getElementById('refresh'),st=document.getElementById('rstatus'),conn=document.getElementById('conn');
+  function load(){
+    var t0=Date.now(),prev=META?META.at:null;btn.disabled=true;btn.textContent='Loading…';
+    fetch(window.WEDGE_SRC+'?t='+t0,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){
+      var ms=Date.now()-t0;setData(j);
+      var w=DATA.filter(function(h){return h.level==='WATCH'}).length;
+      st.className='rs ok';st.textContent='✓ Loaded at '+new Date().toISOString().slice(11,19)+' UTC in '+(ms/1000).toFixed(1)+'s · '+DATA.length+' wedges · '+w+' watch'+(prev&&prev===j.at?' · no newer scan yet':'');
+      conn.className='bias bias-bull';conn.textContent='Scan data reachable · '+ms+' ms';
+    }).catch(function(e){
+      st.className='rs bad';st.textContent='✗ Refresh failed: '+e.message+'. '+(META?'Still showing the scan from '+iso(META.at)+'.':'No data loaded. Try again in a minute.');
+      conn.className='bias bias-bear';conn.textContent='Scan data unreachable';
+    }).then(function(){btn.disabled=false;btn.textContent='Refresh';st.classList.add('flash');setTimeout(function(){st.classList.remove('flash')},1200)});
+  }
+  // Refresh = live scan in this browser, straight from OKX (same code as the workflow). Falls back to the saved scan.
+  function scan(){
+    if(!window.WedgeScanNow){load();return}
+    var t0=Date.now();btn.disabled=true;btn.textContent='Scanning…';st.className='rs';
+    conn.className='bias bias-neutral';conn.textContent='Live scan from OKX';
+    window.WedgeScanNow(function(msg){st.textContent=msg+' · '+Math.round((Date.now()-t0)/1000)+'s'}).then(function(j){
+      setData(j);var w=DATA.filter(function(h){return h.level==='WATCH'}).length;
+      st.className='rs ok';st.textContent='✓ Live scan done at '+new Date().toISOString().slice(11,19)+' UTC in '+Math.round((Date.now()-t0)/1000)+'s · '+DATA.length+' wedges · '+w+' watch'+(j.failed?' · '+j.failed+' candle sets failed':'');
+      conn.className='bias bias-bull';conn.textContent='Live · this device';
+    }).catch(function(e){
+      st.className='rs bad';st.textContent='✗ Live scan failed: '+e.message+'. '+(META?'Still showing the scan from '+iso(META.at)+'.':'');
+      conn.className='bias bias-bear';conn.textContent='OKX unreachable';
+    }).then(function(){btn.disabled=false;btn.textContent='Refresh';st.classList.add('flash');setTimeout(function(){st.classList.remove('flash')},1200)});
+  }
+  if(window.WEDGE_EMBED){setData(window.WEDGE_EMBED)}else{
+    btn.addEventListener('click',scan);
+    // open: show the saved scan at once; if it is more than 45 min old, start a live scan automatically
+    var b0=btn;load();
+    var chk=setInterval(function(){if(b0.disabled)return;clearInterval(chk);if(!META||(!META.local&&Date.now()-META.at>45*60000))scan()},300);
+  }
+})();
+
+</script>
+</body></html>

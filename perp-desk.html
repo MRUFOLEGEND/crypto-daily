@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HL Perp Desk</title>
+<style>
+/* Layout: Crypto Daily brand. Control room: agent rack (6 lit agent units on a pipeline) → coin light board (every HL perp is one lamp) → survivors / paper positions → kill tally + desk log. Single dark theme by design. */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0d12;--surface:#13161f;--surface2:#1a1e2d;--border:#2a2f48;
+  --text:#e2e5f0;--dim:#8891b0;
+  --bull:#00d97e;--bear:#ff3d5a;--neutral:#f5a623;
+  --bull-bg:rgba(0,217,126,.08);--bear-bg:rgba(255,61,90,.08);--neutral-bg:rgba(245,166,35,.08);
+  --accent:#4e7fff;--accent2:#9b59f5;--white:#ffffff;
+  --off:#232840;
+  --mono:'SF Mono','Fira Code','Courier New',monospace;
+  color-scheme:dark;
+}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:16px;line-height:1.6}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b{color:var(--white)}
+.brand-sticky{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:100}
+.brand-block{display:flex;align-items:center;gap:12px;border:2px solid var(--accent);border-radius:10px;padding:8px 14px;box-shadow:0 0 12px rgba(78,127,255,.3)}
+.brand-ape{width:70px;height:70px;border-radius:50%;border:2px solid var(--accent);object-fit:cover;object-position:top;box-shadow:0 0 12px rgba(78,127,255,.4);flex-shrink:0}
+.brand-title{font-size:20px;font-weight:700;color:var(--white);letter-spacing:1px}
+.brand-sub{font-size:15px;color:var(--accent2);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;font-weight:600}
+.stamp{margin-left:auto;font-size:13px;color:var(--dim);text-align:right;line-height:1.6}
+@media (max-width:600px){.brand-sticky{position:static}.stamp{margin-left:0;text-align:left}.brand-ape{width:52px;height:52px}.brand-title{font-size:18px}.brand-sub{font-size:13px}}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:16px;padding-block:20px 60px;display:grid;gap:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;min-width:0}
+.card-hdr{padding:11px 15px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card-title{font-size:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--white)}
+.card-hint{font-size:13px;color:var(--dim)}
+.card-body{padding:15px;display:grid;gap:12px}
+.dim{color:var(--dim)}.bull{color:var(--bull)}.bear{color:var(--bear)}.neutral{color:var(--neutral)}
+.bias{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:4px;width:max-content}
+.bias-bull{background:var(--bull-bg);color:var(--bull);border:1px solid var(--bull)}
+.bias-bear{background:var(--bear-bg);color:var(--bear);border:1px solid var(--bear)}
+.bias-neutral{background:var(--neutral-bg);color:var(--neutral);border:1px solid var(--neutral)}
+.bias::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.note{background:var(--surface2);border-left:3px solid var(--neutral);padding:10px 13px;border-radius:0 4px 4px 0;font-size:14.5px;line-height:1.6}
+.btn{min-height:44px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;font:700 13px var(--mono);letter-spacing:1px;text-transform:uppercase;cursor:pointer;padding:0 14px}
+.btn:hover{border-color:var(--accent)}
+.btn[disabled]{opacity:.55;cursor:wait}
+.btn.primary{border-color:var(--accent);box-shadow:0 0 10px rgba(78,127,255,.3);color:var(--white)}
+
+/* control bar */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.conn{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+.conn i{width:10px;height:10px;border-radius:50%;background:var(--off)}
+.conn.ok i{background:var(--bull);box-shadow:0 0 8px var(--bull)}
+.conn.bad i{background:var(--bear);box-shadow:0 0 8px var(--bear)}
+#status{font-size:14px;padding:8px 12px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);transition:box-shadow .4s}
+#status.flash{box-shadow:0 0 0 2px var(--accent)}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);min-height:44px}
+.toggle input{width:20px;height:20px;accent-color:var(--accent)}
+
+/* agent rack */
+.rack{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;position:relative}
+@media (max-width:1000px){.rack{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.rack{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.agent{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;display:grid;gap:8px;align-content:start;position:relative;transition:border-color .3s,box-shadow .3s;min-width:0}
+.agent.busy{border-color:var(--accent);box-shadow:0 0 16px rgba(78,127,255,.35)}
+.agent .top{display:flex;align-items:center;gap:8px}
+.agent .nm{font-size:14px;font-weight:700;letter-spacing:1.5px;color:var(--white)}
+.agent .role{font-size:12px;color:var(--dim);line-height:1.4}
+.agent .act{font-size:13px;color:var(--text);min-height:40px;line-height:1.5;overflow-wrap:anywhere}
+.agent .cnt{font-size:22px;font-weight:700;color:var(--white);font-variant-numeric:tabular-nums;line-height:1}
+.agent .cnt small{font-size:12px;color:var(--dim);font-weight:400;margin-left:4px}
+.leds{display:flex;gap:5px;margin-left:auto}
+.led{width:11px;height:11px;border-radius:50%;background:var(--off);transition:background .15s,box-shadow .15s}
+.led.on-b{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.led.on-g{background:var(--bull);box-shadow:0 0 8px var(--bull)}
+.led.on-r{background:var(--bear);box-shadow:0 0 8px var(--bear)}
+.led.on-a{background:var(--neutral);box-shadow:0 0 8px var(--neutral)}
+.agent.busy .led.main{animation:pulse 0.9s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.meter{height:4px;background:var(--off);border-radius:2px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+/* pipeline wire */
+.wire{height:20px;position:relative;margin:2px 4px 0}
+.wire::before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;background:repeating-linear-gradient(90deg,var(--border) 0 8px,transparent 8px 14px)}
+.pkt{position:absolute;top:2px;font-size:12px;font-weight:700;padding:0 6px;border-radius:3px;background:var(--surface2);border:1px solid var(--accent);color:var(--white);white-space:nowrap;transform:translateX(-50%);animation:travel 1.6s linear forwards;pointer-events:none;line-height:16px}
+.pkt.kill{border-color:var(--bear);color:var(--bear);animation:drop 1s ease-in forwards}
+@keyframes travel{from{left:2%;opacity:0}10%{opacity:1}90%{opacity:1}to{left:98%;opacity:0}}
+@keyframes drop{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,14px)}}
+
+/* light board */
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px}
+.lamp{font:700 12px var(--mono);min-height:30px;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--dim);cursor:pointer;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background .25s,color .25s,box-shadow .25s}
+.lamp.scan{background:rgba(78,127,255,.25);color:var(--white);border-color:var(--accent);box-shadow:0 0 10px rgba(78,127,255,.6)}
+.lamp.kill{background:var(--bear-bg);color:var(--bear);border-color:rgba(255,61,90,.45)}
+.lamp.pass{background:rgba(0,217,126,.18);color:var(--bull);border-color:var(--bull);box-shadow:0 0 8px rgba(0,217,126,.4)}
+.lamp.low{background:var(--neutral-bg);color:var(--neutral);border-color:rgba(245,166,35,.45)}
+.lamp.trade{background:var(--bull);color:#04150d;border-color:var(--bull);box-shadow:0 0 12px var(--bull)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid}
+.lg-k::before{background:var(--bear-bg);border-color:var(--bear)!important}
+.lg-l::before{background:var(--neutral-bg);border-color:var(--neutral)!important}
+.lg-p::before{background:rgba(0,217,126,.18);border-color:var(--bull)!important}
+.lg-t::before{background:var(--bull);border-color:var(--bull)!important}
+.lg-o::before{background:var(--bg);border-color:var(--border)!important}
+#why{font-size:14px;min-height:24px}
+
+.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td.sym{font-weight:700;color:var(--white)}
+.scorebar{display:inline-block;width:60px;height:6px;background:var(--off);border-radius:3px;vertical-align:middle;margin-right:6px;overflow:hidden}
+.scorebar i{display:block;height:100%}
+.empty{padding:16px;font-size:14px;color:var(--dim)}
+
+.kills{display:grid;gap:8px}
+.krow{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:14px}
+.kbar{height:8px;background:var(--off);border-radius:4px;overflow:hidden;grid-column:1/-1}
+.kbar i{display:block;height:100%;background:var(--bear);transition:width .4s}
+.krow b{text-align:right;font-variant-numeric:tabular-nums}
+
+.eq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:700px){.eq{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.eq div{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;display:grid;gap:2px;min-width:0}
+.eq span{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+.eq b{font-size:20px;font-variant-numeric:tabular-nums}
+
+#log{background:#07080c;border:1px solid var(--border);border-radius:6px;height:340px;overflow-y:auto;padding:10px 12px;font-size:13px;line-height:1.55}
+#log div{white-space:pre-wrap;overflow-wrap:anywhere}
+#log .t{color:var(--dim)}
+.ag{font-weight:700;display:inline-block;min-width:76px}
+.ag-SCOUT{color:var(--accent)}.ag-FILTER{color:var(--bear)}.ag-ANALYST{color:var(--accent2)}.ag-EXECUTOR{color:var(--bull)}.ag-RISK{color:var(--neutral)}.ag-LOGGER{color:var(--text)}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.set label{display:grid;gap:4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+.set input,.set textarea{font:14px var(--mono);background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:9px 10px;min-height:44px;width:100%}
+.set textarea{min-height:90px;text-transform:none}
+.set .wide{grid-column:1/-1}
+details summary{cursor:pointer;font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:12px 15px;min-height:44px;color:var(--white)}
+footer{font-size:13px;color:var(--dim);line-height:1.7}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="brand-sticky">
+  <div class="brand-block">
+    <img class="brand-ape" src="BASC.png" alt="Mr UFO">
+    <div>
+      <div class="brand-title">CRYPTO DAILY</div>
+      <div class="brand-sub">HL Perp Desk</div>
+    </div>
+  </div>
+  <div class="stamp" id="stamp">No scan yet · Hyperliquid public API<br><span class="neutral">PAPER ONLY · no real orders</span></div>
+</div>
+
+<main class="wrap">
+  <section class="card">
+    <div class="card-hdr"><span class="card-title">Desk control</span><span class="conn" id="conn"><i></i><span>Hyperliquid not checked yet</span></span></div>
+    <div class="card-body">
+      <div class="controls">
+        <button class="btn primary" id="run" type="button">Run scan</button>
+        <label class="toggle"><input type="checkbox" id="auto" checked> Auto-scan every <span id="everyLbl">5</span> min</label>
+        <span id="nextIn" class="dim" style="font-size:13px"></span>
+      </div>
+      <div id="status" role="status" aria-live="polite">Ready. Press Run scan or wait for auto-scan.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hdr"><span class="card-title">Agent rack</span><span class="card-hint">Lights: blue = working · green = pass · red = kill · amber = warning</span></div>
+    <div class="card-body">
+      <div class="rack" id="rack"></div>
+      <div class="wire" id="wire" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hdr"><span class="card-title">Coin light board</span><span class="card-hint" id="boardHint">One lamp per live perp · tap a lamp for the reason</span></div>
+    <div class="card-body">
+      <div class="legend"><span class="lg-o">Not checked</span><span class="lg-k">Killed by filter</span><span class="lg-l">Score under 70</span><span class="lg-p">Score 70+</span><span class="lg-t">Paper position open</span></div>
+      <div id="why" class="dim">Tap a lamp to see why it was killed or kept.</div>
+      <div class="board" id="board"></div>
+    </div>
+  </section>
+
+  <div class="split">
+    <section class="card">
+      <div class="card-hdr"><span class="card-title">Analyst scores</span><span class="card-hint">Survivors of all filters</span></div>
+      <div class="tbl" id="survivors"><div class="empty">No survivors yet. Most scans end with zero, which is normal: the $2M hourly volume rule alone kills almost every coin.</div></div>
+    </section>
+    <section class="card">
+      <div class="card-hdr"><span class="card-title">Filter kill tally</span><span class="card-hint" id="killHint">This scan</span></div>
+      <div class="card-body"><div class="kills" id="kills"></div></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-hdr"><span class="card-title">Paper book</span><span class="card-hint">Isolated margin · stops set before entry · no averaging down</span></div>
+    <div class="card-body">
+      <div class="eq" id="eq"></div>
+      <div class="tbl" id="positions"></div>
+      <div class="controls"><button class="btn" id="resetBook" type="button">Reset paper book</button><span id="resetMsg" class="dim" style="font-size:13px"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hdr"><span class="card-title">Desk log</span><span class="card-hint">LOGGER writes the reason for every kill and every trade</span></div>
+    <div class="card-body">
+      <div class="controls"><label class="toggle"><input type="checkbox" id="showKills"> Show every kill line</label><button class="btn" id="copyLog" type="button">Copy log</button><span id="copyMsg" class="dim" style="font-size:13px"></span></div>
+      <div id="log" aria-live="off"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Desk rules and settings</summary>
+      <div class="card-body">
+        <div class="set">
+          <label>Max funding %/h (crowded side)<input id="s_fund" type="number" step="0.01" value="0.05"></label>
+          <label>Max spread %<input id="s_spread" type="number" step="0.05" value="0.2"></label>
+          <label>Min 1h volume $M<input id="s_vol" type="number" step="0.5" value="2"></label>
+          <label>Min score<input id="s_score" type="number" step="1" value="70"></label>
+          <label>Margin % of balance<input id="s_margin" type="number" step="1" value="8"></label>
+          <label>Max leverage<input id="s_lev" type="number" step="1" value="20"></label>
+          <label>Trail after ROE %<input id="s_trail" type="number" step="1" value="12"></label>
+          <label>Max open positions<input id="s_maxpos" type="number" step="1" value="4"></label>
+          <label>Start balance $<input id="s_bal" type="number" step="100" value="10000"></label>
+          <label>Auto-scan minutes<input id="s_every" type="number" step="1" min="3" value="5"></label>
+          <label class="wide">News blackout events (one per line: YYYY-MM-DD HH:MM UTC label)<textarea id="s_news">2026-12-09 19:00 FOMC rate decision</textarea></label>
+        </div>
+        <div class="note">How the agents decide, in order:
+          <br>1. <b>SCOUT</b> pulls every live perp from Hyperliquid in one call: funding, mark, impact bid/ask, 24h volume.
+          <br>2. <b>FILTER</b> kills on cheap checks first (news, funding, spread, 24h volume), then pulls 1h candles for the rest and kills on 1h volume and the 4H trend. A coin with no clear 4H trend is killed too.
+          <br>3. <b>ANALYST</b> scores 0–100: trend strength 30, 1h momentum with trend 20, volume surge 20, funding room 15, spread quality 15. <span class="neutral">This score is a placeholder and has not been backtested.</span>
+          <br>4. <b>EXECUTOR</b> opens a paper trade: 8% margin, leverage = lower of your max and the coin's max.
+          <br>5. <b>RISK</b> sets the stop before entry: 1.5× 1h ATR, never past 60% of the way to liquidation. Once ROE reaches +12% the stop moves to break-even, then trails 1.5 ATR behind the best price.
+          <br>6. <b>LOGGER</b> writes every kill and every trade. Fees: 0.045% taker each side.
+          <br><br><span class="neutral">Not wired yet:</span> the liquidation-cluster check. Hyperliquid has no public liquidation map, so this filter shows amber and kills nothing. News comes only from the list above.</div>
+      </div>
+    </details>
+  </section>
+
+  <footer>Paper simulation only. No orders are sent anywhere and no keys are used. The agents run only while this page is open. Strategy and score are not backtested. 20x leverage with 8% margin is 160% of the balance in one position. Live size should be 0.5–1% risk per trade. Not financial advice.</footer>
+</main>
+
+<script>
+(()=>{
+const API='https://api.hyperliquid.xyz/info';
+const $=id=>document.getElementById(id);
+const AGENTS=[
+ {k:'SCOUT',role:'Scans every live perp'},
+ {k:'FILTER',role:'Kills crowded, thin, counter-trend or news-risk setups'},
+ {k:'ANALYST',role:'Scores survivors 0–100; under 70 = no trade'},
+ {k:'EXECUTOR',role:'Isolated margin, 8% per trade, up to 20x'},
+ {k:'RISK',role:'Stop before entry, trails winners'},
+ {k:'LOGGER',role:'Writes the reason for everything'}];
+const RULES=[['news','News in next hour'],['funding','Funding crowded'],['spread','Spread over max / thin book'],['vol24','24h volume too low for $2M hour'],['vol1h','1h volume under min'],['trend','Against or no 4H trend'],['liq','Liquidation cluster within 1%'],['data','Data error']];
+const LS='hlPerpDesk.v1';
+const store={get(){try{return JSON.parse(localStorage.getItem(LS))||null}catch(e){return null}},set(v){try{localStorage.setItem(LS,JSON.stringify(v))}catch(e){}}};
+let S=store.get()||{};
+if(!S.book) S.book={cash:null,positions:[],closed:[]};
+let busy=false,lastScan=S.lastScan||0,nextAt=0,lamps={},coinInfo={},scanKills={};
+
+const num=id=>parseFloat($(id).value);
+function cfg(){return{fund:num('s_fund')/100,spread:num('s_spread')/100,vol:num('s_vol')*1e6,score:num('s_score'),margin:num('s_margin')/100,lev:num('s_lev'),trail:num('s_trail')/100,maxpos:num('s_maxpos'),bal:num('s_bal'),every:Math.max(3,num('s_every'))}}
+const SETTINGS=['s_fund','s_spread','s_vol','s_score','s_margin','s_lev','s_trail','s_maxpos','s_bal','s_every','s_news'];
+if(S.settings) SETTINGS.forEach(id=>{if(S.settings[id]!=null)$(id).value=S.settings[id]});
+SETTINGS.forEach(id=>$(id).addEventListener('change',()=>{S.settings={};SETTINGS.forEach(i=>S.settings[i]=$(i).value);save();$('everyLbl').textContent=cfg().every;schedule()}));
+$('everyLbl').textContent=cfg().every;
+if(S.book.cash==null) S.book.cash=cfg().bal;
+function save(){S.lastScan=lastScan;S.log=(S.log||[]).slice(-400);store.set(S)}
+
+/* ---------- rack ---------- */
+const rack=$('rack'),A={};
+AGENTS.forEach(a=>{const d=document.createElement('div');d.className='agent';d.innerHTML=`<div class="top"><span class="nm">${a.k}</span><span class="leds"><i class="led main"></i><i class="led g"></i><i class="led r"></i></span></div><div class="role">${a.role}</div><div class="cnt">0<small></small></div><div class="act dim">Idle</div><div class="meter"><i></i></div>`;rack.appendChild(d);A[a.k]={el:d,main:d.querySelector('.led.main'),g:d.querySelector('.led.g'),r:d.querySelector('.led.r'),cnt:d.querySelector('.cnt'),act:d.querySelector('.act'),meter:d.querySelector('.meter i')}});
+function agent(k,{busy:b,act,count,unit,pct,flash}={}){const a=A[k];if(b!==undefined){a.el.classList.toggle('busy',b);a.main.className='led main'+(b?' on-b':'')}
+ if(act!==undefined){a.act.textContent=act;a.act.classList.toggle('dim',!b&&!a.el.classList.contains('busy'))}
+ if(count!==undefined)a.cnt.innerHTML=`${count}<small>${unit||''}</small>`;
+ if(pct!==undefined)a.meter.style.width=Math.round(pct*100)+'%';
+ if(flash){const l=flash==='g'?a.g:flash==='r'?a.r:a.main;const c=flash==='g'?'on-g':flash==='r'?'on-r':'on-a';l.classList.add(c);setTimeout(()=>l.classList.remove(c),flash==='a'?1200:260)}}
+function packet(text,kill){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const p=document.createElement('span');p.className='pkt'+(kill?' kill':'');p.textContent=text;if(kill)p.style.left=(15+Math.random()*25)+'%';$('wire').appendChild(p);setTimeout(()=>p.remove(),1700)}
+
+/* ---------- log ---------- */
+const logEl=$('log');
+function utc(t){return new Date(t).toISOString().slice(11,19)}
+function log(ag,msg,kind){const e={t:Date.now(),ag,msg,kind};S.log=S.log||[];S.log.push(e);renderLine(e)}
+function renderLine(e){if(e.kind==='kill'&&!$('showKills').checked)return;const d=document.createElement('div');d.innerHTML=`<span class="t">${utc(e.t)}</span> <span class="ag ag-${e.ag}">${e.ag}</span> `;d.appendChild(document.createTextNode(e.msg));logEl.appendChild(d);while(logEl.childElementCount>500)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight}
+function redrawLog(){logEl.innerHTML='';(S.log||[]).forEach(renderLine)}
+$('showKills').addEventListener('change',redrawLog);
+$('copyLog').addEventListener('click',()=>{const txt=(S.log||[]).map(e=>new Date(e.t).toISOString()+' '+e.ag+' '+e.msg).join('\n');navigator.clipboard.writeText(txt).then(()=>$('copyMsg').textContent='Copied '+(S.log||[]).length+' lines',()=>{$('copyMsg').textContent='Copy blocked here. Select the log text by hand.'})});
+redrawLog();
+
+/* ---------- api ---------- */
+let lastReq=0;const GAP=1150; // ~24 weight per candle call, keeps us under HL's 1200 weight/min
+async function post(body,tries=3){for(let i=0;i<tries;i++){try{const w=lastReq+GAP-Date.now();if(w>0)await sleep(w);lastReq=Date.now();const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.status===429){await sleep(2500*(i+1));continue}if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){if(i===tries-1)throw e;await sleep(800)}}throw new Error('rate limited')}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- math ---------- */
+function ema(a,n){const k=2/(n+1);let e=a[0];const o=[e];for(let i=1;i<a.length;i++){e=a[i]*k+e*(1-k);o.push(e)}return o}
+function atr(c,n){const tr=[];for(let i=1;i<c.length;i++){const h=c[i].h,l=c[i].l,pc=c[i-1].c;tr.push(Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)))}const s=tr.slice(-n);return s.reduce((x,y)=>x+y,0)/s.length}
+function to4h(c){const m=new Map();c.forEach(b=>{const k=Math.floor(b.t/144e5);const x=m.get(k);if(!x)m.set(k,{t:k*144e5,o:b.o,h:b.h,l:b.l,c:b.c});else{x.h=Math.max(x.h,b.h);x.l=Math.min(x.l,b.l);x.c=b.c}});return[...m.values()]}
+function parseNews(){return $('s_news').value.split('\n').map(l=>{const m=l.trim().match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*(?:UTC)?\s*(.*)$/i);return m?{t:Date.parse(m[1]+'T'+m[2]+':00Z'),label:m[3]||'event'}:null}).filter(Boolean)}
+const fmtUsd=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:0});
+const fmtM=v=>'$'+(v/1e6).toFixed(v<1e7?2:1)+'M';
+function fmtPx(p){if(!isFinite(p))return'–';const d=p>=1000?1:p>=10?3:p>=1?4:6;return(+p.toFixed(d)).toString()}
+
+/* ---------- board ---------- */
+function setLamp(coin,cls,why){const l=lamps[coin];if(!l)return;l.className='lamp'+(cls?' '+cls:'');coinInfo[coin]=why;l.setAttribute('aria-label',coin+': '+why)}
+$('board').addEventListener('click',e=>{const b=e.target.closest('.lamp');if(!b)return;$('why').innerHTML='';const s=document.createElement('b');s.textContent=b.dataset.coin+': ';$('why').append(s,document.createTextNode(coinInfo[b.dataset.coin]||'Not checked yet'))});
+function buildBoard(coins){const B=$('board');if(B.childElementCount===coins.length&&coins.every(c=>lamps[c]))return;B.innerHTML='';lamps={};coins.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='lamp';b.textContent=c;b.dataset.coin=c;b.title=c;B.appendChild(b);lamps[c]=b})}
+
+function renderKills(total){const K=$('kills');K.innerHTML='';const max=Math.max(1,...Object.values(scanKills));RULES.forEach(([k,l])=>{const n=scanKills[k]||0;const d=document.createElement('div');d.className='krow';d.innerHTML=`<span>${l}${k==='liq'?' <span class="neutral">(not wired)</span>':''}</span><b>${n}</b><span class="kbar"><i style="width:${n/max*100}%"></i></span>`;K.appendChild(d)});$('killHint').textContent=total?`This scan · ${total} coins`:'This scan'}
+
+/* ---------- paper book ---------- */
+const FEE=0.00045;
+function liqDist(lev,maxLev){return Math.max(0.005,1/lev-1/(2*maxLev))}
+function equity(marks){let e=S.book.cash;S.book.positions.forEach(p=>{const m=marks[p.coin]??p.last??p.entry;e+=p.margin+pnl(p,m)});return e}
+function pnl(p,m){return(p.side==='LONG'?m-p.entry:p.entry-m)/p.entry*p.notional}
+function closePos(p,px,why){const g=pnl(p,px);const fee=p.notional*FEE;S.book.cash+=p.margin+g-fee;const r={...p,exit:px,exitT:Date.now(),net:g-fee-p.feeIn,why};S.book.closed.push(r);S.book.positions=S.book.positions.filter(x=>x!==p);log('RISK',`CLOSE ${p.side} ${p.coin} @ ${fmtPx(px)} · ${why} · net ${fmtUsd(r.net)}`,'trade');agent('RISK',{flash:r.net>=0?'g':'r'});if(lamps[p.coin])setLamp(p.coin,'',`Closed ${p.side}: ${why}, net ${fmtUsd(r.net)}`)}
+async function manage(marks,atrs){let acts=0;for(const p of [...S.book.positions]){const m=marks[p.coin];if(m==null)continue;p.last=m;
+ // stop hit between scans: 1m candles that start after the last check (never pre-entry prices)
+ const from=p.chk||p.t;let lo=m,hi=m;
+ try{const bars=await post({type:'candleSnapshot',req:{coin:p.coin,interval:'1m',startTime:from}});bars.filter(b=>b.t>=from).forEach(b=>{lo=Math.min(lo,+b.l);hi=Math.max(hi,+b.h)})}catch(e){log('RISK',`${p.coin} 1m candles failed (${e.message}), using mark only`)}
+ p.chk=Date.now();
+ if(p.side==='LONG'){if(lo<=p.stop){closePos(p,p.stop,p.trailing?'trailing stop':'stop loss');acts++;continue}p.best=Math.max(p.best,hi)}
+ else{if(hi>=p.stop){closePos(p,p.stop,p.trailing?'trailing stop':'stop loss');acts++;continue}p.best=Math.min(p.best,lo)}
+ const roe=pnl(p,p.best)/p.margin;const a=atrs[p.coin]||p.atr;
+ if(roe>=cfg().trail){const ns=p.side==='LONG'?Math.max(p.entry,p.best-1.5*a):Math.min(p.entry,p.best+1.5*a);
+  if((p.side==='LONG'&&ns>p.stop)||(p.side==='SHORT'&&ns<p.stop)){if(!p.trailing)log('RISK',`${p.coin} ROE hit +${(roe*100).toFixed(0)}%: stop to break-even, trailing on`,'trade');p.stop=ns;p.trailing=true;acts++;agent('RISK',{flash:'g'})}}}return acts}
+function renderBook(marks){marks=marks||{};const c=cfg();const eq=equity(marks);const closed=S.book.closed;const wins=closed.filter(x=>x.net>0).length;const net=eq-c.bal;
+ $('eq').innerHTML=`<div><span>Equity</span><b>${fmtUsd(eq)}</b></div><div><span>Net P/L</span><b class="${net>=0?'bull':'bear'}">${fmtUsd(net)}</b></div><div><span>Open</span><b>${S.book.positions.length}</b></div><div><span>Closed · wins</span><b>${closed.length} · ${wins}</b></div>`;
+ const P=S.book.positions;if(!P.length){$('positions').innerHTML='<div class="empty">No paper positions open.</div>';return}
+ $('positions').innerHTML=`<table><thead><tr><th>Coin</th><th>Side</th><th>Lev</th><th>Entry</th><th>Mark</th><th>Stop</th><th>Liq ≈</th><th>ROE</th><th>Margin</th></tr></thead><tbody>${P.map(p=>{const m=marks[p.coin]??p.last??p.entry;const roe=pnl(p,m)/p.margin;return`<tr><td class="sym">${p.coin}</td><td><span class="bias ${p.side==='LONG'?'bias-bull':'bias-bear'}">${p.side}</span></td><td>${p.lev}x</td><td>${fmtPx(p.entry)}</td><td>${fmtPx(m)}</td><td class="bear">${fmtPx(p.stop)}${p.trailing?' <span class="bull">trail</span>':''}</td><td class="dim">${fmtPx(p.liq)}</td><td class="${roe>=0?'bull':'bear'}">${(roe*100).toFixed(1)}%</td><td>${fmtUsd(p.margin)}</td></tr>`}).join('')}</tbody></table>`}
+$('resetBook').addEventListener('click',function(){if(this.dataset.armed){S.book={cash:cfg().bal,positions:[],closed:[]};save();renderBook();this.textContent='Reset paper book';delete this.dataset.armed;$('resetMsg').textContent='Paper book reset to '+fmtUsd(cfg().bal);log('LOGGER','Paper book reset','trade')}else{this.dataset.armed=1;this.textContent='Tap again to confirm';$('resetMsg').textContent='This closes every paper position without a log of P/L.';setTimeout(()=>{if(this.dataset.armed){delete this.dataset.armed;this.textContent='Reset paper book';$('resetMsg').textContent=''}},5000)}});
+
+function renderSurvivors(list){if(!list.length){$('survivors').innerHTML='<div class="empty">No survivors this scan. Most scans end with zero, which is normal: the $2M hourly volume rule alone kills almost every coin.</div>';return}
+ const minS=cfg().score;$('survivors').innerHTML=`<table><thead><tr><th>Coin</th><th>Side</th><th>Score</th><th>Trend</th><th>Mom</th><th>Vol</th><th>Fund</th><th>Sprd</th><th>Decision</th></tr></thead><tbody>${list.sort((a,b)=>b.score-a.score).map(s=>`<tr><td class="sym">${s.coin}</td><td><span class="bias ${s.side==='LONG'?'bias-bull':'bias-bear'}">${s.side}</span></td><td><span class="scorebar"><i style="width:${s.score}%;background:var(${s.score>=minS?'--bull':'--neutral'})"></i></span><b>${s.score}</b></td><td>${s.parts.trend}</td><td>${s.parts.mom}</td><td>${s.parts.vol}</td><td>${s.parts.fund}</td><td>${s.parts.spread}</td><td class="${s.decision.startsWith('TRADE')?'bull':'dim'}">${s.decision}</td></tr>`).join('')}</tbody></table>`}
+
+/* ---------- the scan ---------- */
+async function scan(){if(busy)return;busy=true;const t0=Date.now();const c=cfg();const btn=$('run');btn.disabled=true;scanKills={};let failed=0;
+ Object.keys(A).forEach(k=>agent(k,{busy:false,act:'Waiting',pct:0}));$('status').textContent='Scan running: agents at work…';$('status').style.color='var(--text)';
+ try{
+  agent('SCOUT',{busy:true,act:'Pulling all perp markets…'});btn.textContent='Scout scanning…';
+  const ts=performance.now();const [meta,ctx]=await post({type:'metaAndAssetCtxs'});const ms=Math.round(performance.now()-ts);
+  $('conn').className='conn ok';$('conn').lastElementChild.textContent=`Hyperliquid connected · ${ms} ms`;
+  const coins=[];meta.universe.forEach((u,i)=>{if(!u.isDelisted)coins.push({coin:u.name,maxLev:u.maxLeverage,x:ctx[i]})});
+  buildBoard(coins.map(x=>x.coin));coins.forEach(x=>setLamp(x.coin,'','Waiting for filter'));
+  agent('SCOUT',{busy:false,act:`Found ${coins.length} live perps`,count:coins.length,unit:'perps',pct:1,flash:'g'});
+  log('SCOUT',`Scan start · ${coins.length} live perps (${meta.universe.length-coins.length} delisted skipped)`);
+  const marks={};coins.forEach(x=>marks[x.coin]=+x.x.markPx);
+
+  // FILTER stage 1: cheap checks
+  agent('FILTER',{busy:true,act:'Cheap checks: news, funding, spread, 24h volume'});
+  const now=Date.now();const news=parseNews().find(n=>n.t>now&&n.t-now<=36e5);
+  const kill=(x,rule,why)=>{scanKills[rule]=(scanKills[rule]||0)+1;setLamp(x.coin,'kill','Killed: '+why);log('FILTER',`KILL ${x.coin} · ${why}`,'kill');x.dead=true;renderKills(coins.length)};
+  let k1=0;
+  for(const x of coins){const ip=x.x.impactPxs;const f=+x.x.funding;const v24=+x.x.dayNtlVlm;
+   if(news){kill(x,'news',`${news.label} at ${utc(news.t).slice(0,5)} UTC is within 1 hour`);continue}
+   if(!ip||!ip[0]||!ip[1]){kill(x,'spread','no impact bid/ask, book too thin');continue}
+   const mid=(+ip[0]+ +ip[1])/2,spr=(+ip[1]-+ip[0])/mid;x.spread=spr;x.funding=f;
+   if(spr>c.spread){kill(x,'spread',`impact spread ${(spr*100).toFixed(2)}% > ${(c.spread*100).toFixed(2)}%`);continue}
+   if(v24<c.vol){kill(x,'vol24',`24h volume ${fmtM(v24)} cannot hold a ${fmtM(c.vol)} hour`);continue}
+   if(Math.abs(f)>c.fund){x.fundFlag=f>0?'LONG':'SHORT'} // kill later only if we want the crowded side
+  }
+  k1=coins.filter(x=>x.dead).length;
+  agent('FILTER',{act:`Stage 1 killed ${k1}. Pulling candles…`,count:k1,unit:'killed',pct:.3,flash:'r'});
+  for(let i=0;i<Math.min(6,k1);i++)setTimeout(()=>packet('✕',true),i*120);
+
+  // FILTER stage 2: candles
+  const alive=coins.filter(x=>!x.dead);const survivors=[];const highs={},lows={},atrs={};
+  const heldCoins=new Set(S.book.positions.map(p=>p.coin));
+  const needCandles=[...alive];coins.forEach(x=>{if(x.dead&&heldCoins.has(x.coin))needCandles.push(x)}); // open positions still need range data
+  let done=0;
+  for(const x of needCandles){done++;const isAlive=!x.dead;if(isAlive)setLamp(x.coin,'scan','Checking candles…');
+   agent('FILTER',{act:`Candles ${done}/${needCandles.length}: ${x.coin}`,pct:.3+.7*done/needCandles.length});btn.textContent=`Filtering ${done}/${needCandles.length}`;
+   let cs;try{const raw=await post({type:'candleSnapshot',req:{coin:x.coin,interval:'1h',startTime:Date.now()-260*36e5}});cs=raw.map(b=>({t:b.t,o:+b.o,h:+b.h,l:+b.l,c:+b.c,v:+b.v}))}catch(e){failed++;if(isAlive)kill(x,'data','candle request failed: '+e.message);continue}
+   if(cs.length<210){if(isAlive)kill(x,'data',`only ${cs.length} hourly bars, too new for a 4H trend`);continue}
+   const prev=cs[cs.length-2];const a=atr(cs,14);atrs[x.coin]=a;
+   if(!isAlive){continue}
+   const v1h=prev.v*prev.c; // last completed hour
+   if(v1h<c.vol){kill(x,'vol1h',`last 1h volume ${fmtM(v1h)} < ${fmtM(c.vol)}`);continue}
+   const h4=to4h(cs).slice(0,-1); // completed 4H bars only
+   const cl=h4.map(b=>b.c);const e20=ema(cl,20),e50=ema(cl,50);const L=cl.length-1;const px=+x.x.markPx;
+   let side=null;if(cl[L]>e50[L]&&e20[L]>e50[L]&&e20[L]>e20[L-1])side='LONG';else if(cl[L]<e50[L]&&e20[L]<e50[L]&&e20[L]<e20[L-1])side='SHORT';
+   if(!side){kill(x,'trend','no clear 4H trend (EMA20/50 mixed)');continue}
+   if(x.fundFlag===side){kill(x,'funding',`${side} side crowded: funding ${(x.funding*100).toFixed(4)}%/h`);continue}
+   // ANALYST
+   const a4=atr(h4,14);const dist=(side==='LONG'?px-e50[L]:e50[L]-px)/a4;
+   const trend=Math.round(Math.max(0,Math.min(30,dist*10)));
+   const mom1=(side==='LONG'?px-cs[cs.length-5].c:cs[cs.length-5].c-px)/a;const mom=Math.round(Math.max(0,Math.min(20,mom1*7)));
+   const avgV=cs.slice(-25,-1).reduce((s,b)=>s+b.v*b.c,0)/24;const vol=Math.round(Math.max(0,Math.min(20,(v1h/avgV-0.5)*13)));
+   const fr=side==='LONG'?x.funding:-x.funding;const fund=Math.round(Math.max(0,Math.min(15,15*(1-fr/c.fund)/2)));
+   const spread=Math.round(Math.max(0,Math.min(15,15*(1-x.spread/c.spread))));
+   const score=trend+mom+vol+fund+spread;
+   const sv={coin:x.coin,side,score,parts:{trend,mom,vol,fund,spread},px,atr:a,maxLev:x.maxLev,decision:"pending"};survivors.push(sv);renderSurvivors([...survivors]);
+   setLamp(x.coin,score>=c.score?'pass':'low',`Survived filters · ${side} · score ${score} (trend ${trend}, momentum ${mom}, volume ${vol}, funding ${fund}, spread ${spread})`);
+   agent('ANALYST',{busy:true,act:`${x.coin} ${side} → ${score}`,count:survivors.length,unit:'scored',flash:score>=c.score?'g':'a'});
+   log('ANALYST',`${x.coin} ${side} score ${score} (trend ${trend}/30 · mom ${mom}/20 · vol ${vol}/20 · fund ${fund}/15 · spread ${spread}/15)`);packet(x.coin,false);
+   }
+  // liq-cluster check placeholder
+  scanKills.liq=0;
+  const killed=coins.filter(x=>x.dead).length;
+  agent('FILTER',{busy:false,act:`Killed ${killed} of ${coins.length}`,count:killed,unit:'killed',pct:1});
+  agent('ANALYST',{busy:false,act:survivors.length?`${survivors.filter(s=>s.score>=c.score).length} of ${survivors.length} scored ${c.score}+`:'Nothing to score',count:survivors.length,unit:'scored',pct:1});
+  if(survivors.length===0)log('ANALYST','No coin survived the filters this scan');
+
+  // RISK manage open first
+  agent('RISK',{busy:true,act:'Checking open stops'});const acts=await manage(marks,atrs);
+  // EXECUTOR
+  agent('EXECUTOR',{busy:true,act:'Reviewing trade list'});let opened=0;survivors.sort((a,b)=>b.score-a.score); // best score gets the slot first
+  for(const s of survivors){if(s.score<c.score){s.decision='NO · under '+c.score;continue}
+   if(S.book.positions.some(p=>p.coin===s.coin)){s.decision='NO · already in (no adds)';log('EXECUTOR',`${s.coin} already open, no averaging or adding`);continue}
+   if(S.book.positions.length>=c.maxpos){s.decision='NO · max positions';log('EXECUTOR',`${s.coin} skipped, ${c.maxpos} positions already open`);continue}
+   const eq=equity(marks);const margin=eq*c.margin;if(margin>S.book.cash){s.decision='NO · cash';continue}
+   const lev=Math.min(c.lev,s.maxLev);const notional=margin*lev;const ld=liqDist(lev,s.maxLev);
+   const sd=Math.min(1.5*s.atr/s.px,0.6*ld);
+   const stop=s.side==='LONG'?s.px*(1-sd):s.px*(1+sd);const liq=s.side==='LONG'?s.px*(1-ld):s.px*(1+ld);
+   agent('RISK',{act:`${s.coin}: stop ${(sd*100).toFixed(2)}% away, liq ${(ld*100).toFixed(1)}%`,flash:'a'});
+   const feeIn=notional*FEE;S.book.cash-=margin+feeIn;
+   S.book.positions.push({coin:s.coin,side:s.side,entry:s.px,stop,liq,lev,margin,notional,feeIn,atr:s.atr,best:s.px,trailing:false,t:Date.now(),score:s.score,last:s.px});
+   s.decision=`TRADE · ${lev}x`;opened++;setLamp(s.coin,'trade',`Paper ${s.side} opened @ ${fmtPx(s.px)}, stop ${fmtPx(stop)}, ${lev}x, score ${s.score}`);
+   log('EXECUTOR',`OPEN ${s.side} ${s.coin} @ ${fmtPx(s.px)} · ${lev}x isolated · margin ${fmtUsd(margin)} · notional ${fmtUsd(notional)}`,'trade');
+   log('RISK',`${s.coin} stop ${fmtPx(stop)} (${(sd*100).toFixed(2)}%, = ${(sd*lev*100).toFixed(0)}% of margin) · liq ≈ ${fmtPx(liq)} · trail after +${(c.trail*100).toFixed(0)}% ROE`,'trade');
+   agent('EXECUTOR',{flash:'g'});packet(s.coin+' ▶',false)}
+  S.book.positions.forEach(p=>{if(lamps[p.coin]&&!lamps[p.coin].classList.contains('trade'))setLamp(p.coin,'trade',`Paper ${p.side} open since ${new Date(p.t).toISOString().slice(0,16).replace('T',' ')} UTC, stop ${fmtPx(p.stop)}`)});
+  agent('EXECUTOR',{busy:false,act:opened?`Opened ${opened} paper trade${opened>1?'s':''}`:'No trade this scan',count:S.book.positions.length,unit:'open',pct:1});
+  agent('RISK',{busy:false,act:acts?`${acts} stop action${acts>1?'s':''}`:`${S.book.positions.length} stops watched`,count:S.book.positions.length,unit:'stops',pct:1});
+  const secs=Math.round((Date.now()-t0)/1000);
+  log('LOGGER',`Scan done in ${secs}s · ${coins.length} perps · ${killed} killed · ${survivors.length} scored · ${opened} opened${failed?` · ${failed} candle requests failed`:''}`);
+  agent('LOGGER',{busy:false,act:`Wrote ${(S.log||[]).length} lines`,count:(S.log||[]).length,unit:'lines',pct:1,flash:'g'});
+  lastScan=Date.now();save();renderSurvivors(survivors);renderKills(coins.length);renderBook(marks);
+  $('boardHint').textContent=`${coins.length} perps · ${killed} killed · ${survivors.length} survived`;
+  setStatus(`✓ Scan finished at ${utc(lastScan)} UTC in ${secs}s · ${killed} killed · ${survivors.length} scored · ${opened} opened${failed?` · ${failed} of ${needCandles.length} candle requests failed`:''}`,true);
+ }catch(e){$('conn').className='conn bad';$('conn').lastElementChild.textContent='Hyperliquid unreachable';setStatus('✗ Scan failed: '+e.message+'. Check your connection and press Run scan again.',false);log('LOGGER','Scan failed: '+e.message);Object.keys(A).forEach(k=>agent(k,{busy:false}));agent('SCOUT',{act:'Failed: '+e.message,flash:'r'});save()}
+ finally{busy=false;btn.disabled=false;btn.textContent='Run scan';schedule()}}
+function setStatus(t,ok){const s=$('status');s.textContent=t;s.style.color=ok?'var(--bull)':'var(--bear)';s.classList.add('flash');setTimeout(()=>s.classList.remove('flash'),900)}
+function schedule(){nextAt=$('auto').checked?(lastScan||Date.now())+cfg().every*6e4:0}
+$('auto').addEventListener('change',schedule);
+$('run').addEventListener('click',scan);
+setInterval(()=>{const st=$('stamp');if(lastScan){const ago=Math.round((Date.now()-lastScan)/1000);st.innerHTML=`Last scan ${new Date(lastScan).toISOString().slice(0,19).replace('T',' ')} UTC · ${ago<120?ago+'s':Math.round(ago/60)+'m'} ago<br>Hyperliquid public API · <span class="neutral">PAPER ONLY</span>`}
+ if(busy){$('nextIn').textContent='Scanning now…'}else if(nextAt){const left=Math.max(0,Math.round((nextAt-Date.now())/1000));$('nextIn').textContent=`Next scan in ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;if(left===0)scan()}else if(!nextAt)$('nextIn').textContent='Auto-scan off'},1000);
+renderKills(0);renderBook();
+AGENTS.forEach(a=>agent(a.k,{act:'Idle'}));agent('LOGGER',{count:(S.log||[]).length,unit:'lines'});agent('EXECUTOR',{count:S.book.positions.length,unit:'open'});
+// first scan right away
+setTimeout(scan,600);
+})();
+</script>
+</body>
+</html>
