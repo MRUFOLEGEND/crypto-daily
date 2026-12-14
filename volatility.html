@@ -763,6 +763,7 @@ function render(fresh){
       </div>
       ${spark(c, L, up)}
       <div class="links"><a href="https://www.tradingview.com/chart/?symbol=OKX:${encodeURIComponent(c.sym)}USDT.P" target="_blank" rel="noopener">TradingView ↗</a>
+        <a class="cg" data-sym="${esc(c.sym)}" href="https://www.coingecko.com/en/search?query=${encodeURIComponent(c.sym)}" target="_blank" rel="noopener">CoinGecko ↗</a>
         <a href="https://www.okx.com/trade-swap/${encodeURIComponent(base)}-usdt-swap" target="_blank" rel="noopener">OKX ↗</a></div>
     </div></article>`;
   }).join('') : `<div class="empty">Nothing on this list right now. A quiet list is fine. Don't go looking for a trade.</div>`;
@@ -842,6 +843,27 @@ $('sound').addEventListener('change', e => {
   try { if (e.target.checked && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch {}
 });
 $('auto').checked = store.get('auto', false);
+// CoinGecko link: CoinGecko pages go by coin id, not ticker (many coins share one), so look the ticker up once
+// and open the exact-symbol match with the best market-cap rank. Falls back to CoinGecko's own search page.
+const cgIds = new Map();
+document.addEventListener('click', async e => {
+  const a = e.target.closest('a.cg');
+  if (!a) return;
+  const sym = a.dataset.sym.replace(/^1000+/, '').toLowerCase();
+  if (cgIds.has(sym)) { a.href = cgIds.get(sym); return; }
+  e.preventDefault();
+  const w = window.open('', '_blank'); // open now (inside the click) so the browser doesn't block it
+  let url = a.href;
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/search?query=' + encodeURIComponent(sym));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const hit = ((await r.json()).coins || []).filter(c => c.symbol.toLowerCase() === sym)
+      .sort((x, y) => (x.market_cap_rank || 1e9) - (y.market_cap_rank || 1e9))[0];
+    if (hit) { url = 'https://www.coingecko.com/en/coins/' + encodeURIComponent(hit.id); cgIds.set(sym, url); a.href = url; }
+  } catch (err) { console.warn('CoinGecko lookup failed, using search page', err); }
+  if (w) { w.opener = null; w.location.href = url; } else location.href = url;
+});
+
 const setAuto = () => { clearInterval(timer); if ($('auto').checked) timer = setInterval(refresh, 60000); };
 $('auto').addEventListener('change', e => { store.set('auto', e.target.checked); setAuto(); });
 
